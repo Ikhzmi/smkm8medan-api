@@ -10,13 +10,19 @@ use App\Models\Subject;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class AcademicController extends Controller
 {
     public function classes(Request $request): JsonResponse
     {
-        $query = SchoolClass::query()->with(['major', 'waliKelas'])->orderBy('tingkat')->orderBy('nama');
+        $query = SchoolClass::query()
+            ->with(['major', 'waliKelas'])
+            ->withCount('subjects')
+            ->orderBy('tingkat')
+            ->orderBy('nama');
         $this->search($query, $request->string('q')->toString(), ['nama', 'tahun_ajaran']);
 
         return ApiResponse::paginated($query->paginate(min(max($request->integer('per_page', 20), 1), 100)));
@@ -66,7 +72,13 @@ class AcademicController extends Controller
 
     public function subjects(Request $request): JsonResponse
     {
-        $query = Subject::query()->with('major')->orderBy('nama');
+        $query = Subject::query()->with(['major', 'classes'])->orderBy('nama');
+        if ($request->filled('class_id')) {
+            $query->whereHas('classes', fn (Builder $builder): Builder => $builder->where('classes.id', $request->input('class_id')));
+        }
+        if ($request->filled('major_id')) {
+            $query->where('major_id', $request->input('major_id'));
+        }
         $this->search($query, $request->string('q')->toString(), ['nama', 'kode']);
 
         return ApiResponse::paginated($query->paginate(min(max($request->integer('per_page', 20), 1), 100)));
@@ -78,9 +90,20 @@ class AcademicController extends Controller
             'kode' => ['nullable', 'string', 'max:20', 'unique:subjects,kode'],
             'nama' => ['required', 'string', 'max:150'],
             'major_id' => ['nullable', 'uuid', 'exists:majors,id'],
+            'class_ids' => ['nullable', 'array'],
+            'class_ids.*' => ['uuid', 'exists:classes,id'],
         ]);
+        $classIds = $data['class_ids'] ?? null;
+        unset($data['class_ids']);
 
-        return ApiResponse::created(Subject::query()->create($data)->load('major'), 'Mata pelajaran berhasil dibuat.');
+        $subject = DB::transaction(function () use ($data, $classIds): Subject {
+            $subject = Subject::query()->create($data);
+            $subject->classes()->sync($classIds ?? $this->defaultClassIds($subject->major_id));
+
+            return $subject;
+        });
+
+        return ApiResponse::created($subject->load(['major', 'classes']), 'Mata pelajaran berhasil dibuat.');
     }
 
     public function updateSubject(Request $request, Subject $subject): JsonResponse
@@ -89,10 +112,21 @@ class AcademicController extends Controller
             'kode' => ['sometimes', 'nullable', 'string', 'max:20', 'unique:subjects,kode,'.$subject->getKey()],
             'nama' => ['sometimes', 'required', 'string', 'max:150'],
             'major_id' => ['sometimes', 'nullable', 'uuid', 'exists:majors,id'],
+            'class_ids' => ['sometimes', 'nullable', 'array'],
+            'class_ids.*' => ['uuid', 'exists:classes,id'],
         ]);
-        $subject->update($data);
+        $hasClassIds = array_key_exists('class_ids', $data);
+        $classIds = $data['class_ids'] ?? [];
+        unset($data['class_ids']);
 
-        return ApiResponse::success($subject->fresh()->load('major'), 'Mata pelajaran berhasil diperbarui.');
+        DB::transaction(function () use ($subject, $data, $hasClassIds, $classIds): void {
+            $subject->update($data);
+            if ($hasClassIds) {
+                $subject->classes()->sync($classIds);
+            }
+        });
+
+        return ApiResponse::success($subject->fresh()->load(['major', 'classes']), 'Mata pelajaran berhasil diperbarui.');
     }
 
     public function destroySubject(Subject $subject): Response
@@ -150,7 +184,7 @@ class AcademicController extends Controller
     /** @return array<string,mixed> */
     private function scheduleData(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'class_id' => ['required', 'uuid', 'exists:classes,id'],
             'subject_id' => ['required', 'uuid', 'exists:subjects,id'],
             'teacher_id' => ['nullable', 'uuid', 'exists:teachers,id'],
@@ -158,6 +192,28 @@ class AcademicController extends Controller
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
         ]);
+
+        $available = DB::table('class_subjects')
+            ->where('class_id', $data['class_id'])
+            ->where('subject_id', $data['subject_id'])
+            ->exists();
+
+        if (! $available) {
+            throw ValidationException::withMessages([
+                'subject_id' => 'Mata pelajaran ini tidak terdaftar untuk kelas yang dipilih.',
+            ]);
+        }
+
+        return $data;
+    }
+
+    /** @return array<int, string> */
+    private function defaultClassIds(?string $majorId): array
+    {
+        return SchoolClass::query()
+            ->when($majorId, fn (Builder $builder): Builder => $builder->where('major_id', $majorId))
+            ->pluck('id')
+            ->all();
     }
 
     private function conflict(array $data, ?Schedule $ignore = null): ?string

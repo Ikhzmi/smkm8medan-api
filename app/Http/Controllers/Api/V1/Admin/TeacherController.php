@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\TeacherRequest;
+use App\Models\SchoolClass;
+use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\TeachingAssignment;
 use App\Models\User;
@@ -13,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class TeacherController extends Controller
@@ -133,6 +136,25 @@ class TeacherController extends Controller
             ])
             ->unique(fn (array $row): string => $row['class_id'].'|'.$row['subject_id'])
             ->values();
+
+        $mapped = DB::table('class_subjects')
+            ->whereIn('class_id', $pairs->pluck('class_id')->unique()->all())
+            ->get(['class_id', 'subject_id'])
+            ->mapWithKeys(fn ($row): array => [$row->class_id.'|'.$row->subject_id => true]);
+
+        $invalid = $pairs->first(fn (array $row): bool => ! $mapped->has($row['class_id'].'|'.$row['subject_id']));
+        if ($invalid) {
+            $subject = Subject::query()->find($invalid['subject_id']);
+            $class = SchoolClass::query()->find($invalid['class_id']);
+
+            throw ValidationException::withMessages([
+                'assignments' => [sprintf(
+                    'Mata pelajaran %s tidak terdaftar untuk kelas %s.',
+                    $subject?->nama ?? 'tersebut',
+                    $class?->nama ?? 'tersebut',
+                )],
+            ]);
+        }
 
         DB::transaction(function () use ($pairs, $teacher): void {
             $keep = $pairs->map(fn (array $row): string => $row['class_id'].'|'.$row['subject_id'])->all();

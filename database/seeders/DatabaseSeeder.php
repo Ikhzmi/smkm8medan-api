@@ -137,6 +137,10 @@ class DatabaseSeeder extends Seeder
             $attributes,
         ));
 
+        // Setiap kelas punya kurikulum mapel sendiri, bukan hanya per jurusan.
+        $classes->each(fn (SchoolClass $class, int $index) => $class->subjects()
+            ->syncWithoutDetaching([$subjects->get($index)->getKey()]));
+
         foreach ($classes as $classIndex => $class) {
             Schedule::query()->updateOrCreate(
                 [
