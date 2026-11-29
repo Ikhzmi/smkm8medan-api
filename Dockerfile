@@ -1,6 +1,7 @@
 FROM dunglas/frankenphp:1-php8.4-bookworm AS base
 
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf 'upload_max_filesize=32M\npost_max_size=34M\nmemory_limit=256M\nmax_file_uploads=20\n' > "$PHP_INI_DIR/conf.d/zz-uploads.ini" \
     && install-php-extensions intl zip pdo_pgsql opcache
 
 WORKDIR /app

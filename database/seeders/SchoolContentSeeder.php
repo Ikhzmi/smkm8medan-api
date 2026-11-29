@@ -554,8 +554,12 @@ class SchoolContentSeeder extends Seeder
     private function cleanupPlaceholders(): void
     {
         // Guru placeholder dari seeder lama ("Guru 1", "Guru 2", ...).
-        // Operator `~` = regex Postgres (DB memakai Supabase/PostgreSQL).
-        Teacher::query()->whereRaw("nama ~ '^Guru [0-9]+$'")->delete();
+        // Filter regex dilakukan di PHP agar seeder juga aman di SQLite.
+        Teacher::query()
+            ->where('nama', 'like', 'Guru %')
+            ->get()
+            ->filter(fn (Teacher $teacher): bool => preg_match('/^Guru [0-9]+$/', $teacher->nama) === 1)
+            ->each(fn (Teacher $teacher): mixed => $teacher->delete());
 
         Facility::query()->where('judul', 'Laboratorium Komputer')->delete();
         Gallery::query()->where('judul', 'Kegiatan Sekolah')->delete();

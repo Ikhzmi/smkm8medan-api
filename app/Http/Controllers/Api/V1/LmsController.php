@@ -93,7 +93,7 @@ class LmsController extends Controller
             abort(404);
         }
 
-        $request->validate(['file' => ['required', 'file', 'mimes:pdf', 'max:25600']]);
+        $request->validate(['file' => ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:25600']]);
         $disk = $this->mediaDisk();
         $path = $request->file('file')->store('materi/'.$teacher->getKey(), $disk);
         $material->update(['file_url' => Storage::disk($disk)->url($path), 'tipe' => 'file']);
@@ -409,7 +409,13 @@ class LmsController extends Controller
         }
 
         $data = $request->validate([
-            'file' => ['nullable', 'file', 'max:25600', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,jpg,jpeg,png,webp,txt'],
+            'file' => [
+                'nullable',
+                'file',
+                'max:25600',
+                'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,jpg,jpeg,png,webp,txt',
+                'extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,jpg,jpeg,png,webp,txt',
+            ],
             'file_url' => ['nullable', 'url', 'max:2048'],
             'file_path' => ['nullable', 'string', 'max:2048'],
             'file_name' => ['nullable', 'string', 'max:255'],
