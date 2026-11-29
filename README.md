@@ -95,8 +95,11 @@ SQLite; jangan menggunakan asumsi MySQL.
 Semua akun seeder memakai password `password` dan hanya untuk development:
 
 - `admin@smkm8medan.test` — admin
-- `guru1@smkm8medan.test` sampai `guru3@smkm8medan.test` — guru
-- NISN `2026000001` sampai `2026000010` — siswa
+- `kepsek` — akun Kepala Sekolah (Sulastri, S.Pd.I)
+- Username guru lain = nama depan tanpa gelar, contoh `luliadi`, `rafika-sari`,
+  `muhammad-fauzul-iryandi` — dibuat oleh `TeacherAccountSeeder`
+- `guru1@smkm8medan.test` sampai `guru3@smkm8medan.test` — guru demo LMS
+- NISN `2026000001` sampai `2026000010` — siswa demo LMS
 
 Ganti password sebelum demo. Password tidak dikembalikan endpoint dan tidak
 ditulis ke log.
@@ -116,6 +119,10 @@ ekstrakurikuler, dan video profil.
   guru, judul galeri/fasilitas/eskul), aman dijalankan berulang. Placeholder
   lama ("Guru 1", "Laboratorium Komputer", "Kegiatan Sekolah", "Profil SMKM 8
   Medan") otomatis dihapus.
+- **Akun guru**: `TeacherAccountSeeder` membuat akun login untuk seluruh
+  tenaga pendidik hasil `SchoolContentSeeder`; kepala sekolah memakai username
+  `kepsek`, guru lain memakai slug nama depan. Akun yang sudah tertaut tidak
+  diduplikasi saat seeder dijalankan ulang.
 - **Data demo LMS** (kelas, siswa, jadwal, ujian) hanya dibuat saat
   `APP_ENV` bukan `production`.
 

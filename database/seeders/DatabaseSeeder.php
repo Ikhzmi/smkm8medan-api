@@ -5,8 +5,6 @@ namespace Database\Seeders;
 use App\Models\Assignment;
 use App\Models\Exam;
 use App\Models\ExamCode;
-use App\Models\Facility;
-use App\Models\Gallery;
 use App\Models\Major;
 use App\Models\Material;
 use App\Models\Question;
@@ -15,6 +13,7 @@ use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Teacher;
+use App\Models\TeachingAssignment;
 use App\Models\User;
 use App\Models\Video;
 use Illuminate\Database\Seeder;
@@ -39,6 +38,10 @@ class DatabaseSeeder extends Seeder
                 'role' => 'admin',
             ],
         );
+
+        // Akun login untuk 24 tenaga pendidik asli. Kepala sekolah memakai
+        // username "kepsek"; guru lain memakai slug namanya.
+        $this->call(TeacherAccountSeeder::class);
 
         // Data contoh LMS (kelas, siswa, jadwal, materi, tugas, ujian) hanya
         // untuk pengembangan — supaya database produksi tidak berisi data demo.
@@ -144,6 +147,12 @@ class DatabaseSeeder extends Seeder
                     'jam_selesai' => '09:00',
                 ],
             );
+
+            TeachingAssignment::query()->updateOrCreate([
+                'teacher_id' => $teachers->get($classIndex)->getKey(),
+                'class_id' => $class->getKey(),
+                'subject_id' => $subjects->get($classIndex)->getKey(),
+            ]);
         }
 
         $teacher = $teachers->first();
@@ -175,6 +184,7 @@ class DatabaseSeeder extends Seeder
             [
                 'teacher_id' => $teacher->getKey(),
                 'subject_id' => $subject->getKey(),
+                'class_id' => $class->getKey(),
                 'deskripsi' => 'Ujian development dengan sepuluh soal.',
                 'durasi_menit' => 60,
                 'waktu_mulai' => now()->subHour(),
