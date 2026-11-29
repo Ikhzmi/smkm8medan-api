@@ -1,6 +1,8 @@
-# Panduan & Dokumentasi Wasmer Edge Deployment
+# Panduan & Dokumentasi Wasmer Edge Deployment (Arsip)
 
-Aplikasi REST API **SMKM 8 Medan** telah berhasil dideploy dan aktif secara live di **Wasmer Edge**!
+> **Status: arsip.** Deployment Wasmer sudah tidak aktif (respons `402`). API produksi saat ini berjalan di Railway: `https://smkm8medan-api-production.up.railway.app`. Dokumen ini disimpan sebagai catatan historis.
+
+Aplikasi REST API **SMKM 8 Medan** pernah dideploy ke **Wasmer Edge**.
 
 ---
 

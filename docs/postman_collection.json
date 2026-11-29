@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "SMKM 8 Medan API v1",
-        "description": "SMKM 8 Medan API v1: cakupan 138 route method/path dari routes/api.php dalam 140 request Postman (termasuk tiga variasi login), dan presigned direct upload. Default base_url adalah HTTPS development (.test), bukan produksi. Isi token dan kredensial uji lewat Postman Variables; jangan commit rahasia. Request yang mengubah data hanya untuk staging/fixture berizin.",
+        "description": "SMKM 8 Medan API v1: 143 request Postman untuk endpoint routes/api.php (termasuk tiga variasi login dan presigned direct upload). Default base_url adalah HTTPS development (.test); untuk produksi gunakan production_base_url (Railway). Isi token dan kredensial uji lewat Postman Variables; jangan commit rahasia. Request yang mengubah data hanya untuk staging/fixture berizin.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "variable": [
@@ -15,7 +15,7 @@
         },
         {
             "key": "production_base_url",
-            "value": "https://smkm8medan-api.wasmer.app/api/v1"
+            "value": "https://smkm8medan-api-production.up.railway.app/api/v1"
         },
         {
             "key": "admin_token",
