@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['teacher_id', 'subject_id', 'judul', 'deskripsi', 'durasi_menit', 'waktu_mulai', 'waktu_selesai', 'is_active', 'is_approved', 'butuh_kode', 'admin_override', 'acak_soal'])]
+#[Fillable(['teacher_id', 'subject_id', 'class_id', 'judul', 'deskripsi', 'durasi_menit', 'waktu_mulai', 'waktu_selesai', 'is_active', 'is_approved', 'butuh_kode', 'admin_override', 'acak_soal'])]
 class Exam extends DomainModel
 {
     protected function casts(): array
@@ -23,6 +23,11 @@ class Exam extends DomainModel
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
+    }
+
+    public function schoolClass(): BelongsTo
+    {
+        return $this->belongsTo(SchoolClass::class, 'class_id');
     }
 
     public function questions(): HasMany

@@ -50,7 +50,7 @@ test('users cannot access another class, teacher, submission scope, or attempt',
         'student_id' => $studentA->getKey(), 'class_id' => $classA->getKey(), 'schedule_id' => $schedule->getKey(),
         'tanggal' => now()->toDateString(), 'status' => 'hadir', 'metode' => 'guru',
     ]);
-    $exam = Exam::query()->create(['teacher_id' => $teacherA->getKey(), 'judul' => 'Ujian A', 'durasi_menit' => 60, 'is_active' => true, 'acak_soal' => false]);
+    $exam = Exam::query()->create(['teacher_id' => $teacherA->getKey(), 'class_id' => $classA->getKey(), 'judul' => 'Ujian A', 'durasi_menit' => 60, 'is_active' => true, 'acak_soal' => false]);
     Question::query()->create(['exam_id' => $exam->getKey(), 'tipe' => 'pg', 'pertanyaan' => 'Soal A', 'opsi' => ['A' => 'Benar'], 'kunci_jawaban' => 'A', 'bobot' => 1]);
 
     Sanctum::actingAs($teacherBUser);

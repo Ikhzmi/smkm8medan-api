@@ -448,6 +448,53 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
 
+  /admin/teachers/{teacher}/assignments:
+    get:
+      tags: [Admin]
+      x-required-role: admin
+      operationId: adminTeacherAssignments
+      description: Daftar penugasan mengajar (kelas + mapel) milik guru.
+      parameters:
+        - {$ref: '#/components/parameters/TeacherId'}
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      tags: [Admin]
+      x-required-role: admin
+      operationId: syncTeacherAssignments
+      description: >
+        Menyinkronkan seluruh penugasan mengajar guru. Kombinasi kelas dan
+        mapel yang tidak dikirim akan dihapus. Guru hanya bisa membuat materi,
+        tugas, dan ujian pada kombinasi yang tercantum di sini.
+      parameters:
+        - {$ref: '#/components/parameters/TeacherId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assignments]
+              properties:
+                assignments:
+                  type: array
+                  maxItems: 300
+                  items:
+                    type: object
+                    required: [class_id, subject_id]
+                    properties:
+                      class_id: {$ref: '#/components/schemas/Uuid'}
+                      subject_id: {$ref: '#/components/schemas/Uuid'}
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+
   /admin/students:
     get:
       tags: [Admin]
@@ -1491,6 +1538,66 @@ paths:
         '200': {$ref: '#/components/responses/List'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+
+  /guru/teaching-assignments:
+    get:
+      tags: [Guru]
+      x-required-role: guru
+      operationId: teacherTeachingAssignments
+      description: >
+        Penugasan mengajar guru dari admin. Dashboard guru memakai daftar ini
+        untuk membatasi pilihan kelas dan mapel saat membuat materi, tugas,
+        dan ujian.
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /guru/classes/{schoolClass}/students:
+    get:
+      tags: [Guru]
+      x-required-role: guru
+      operationId: teacherClassStudents
+      parameters:
+        - {$ref: '#/components/parameters/SchoolClassId'}
+        - {$ref: '#/components/parameters/PerPage'}
+      responses:
+        '200': {$ref: '#/components/responses/List'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /guru/attendance/bulk:
+    post:
+      tags: [Guru]
+      x-required-role: guru
+      operationId: teacherBulkAttendance
+      description: Menyimpan presensi satu kelas untuk satu jadwal dalam satu request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [schedule_id, tanggal, entries]
+              properties:
+                schedule_id: {$ref: '#/components/schemas/Uuid'}
+                tanggal: {type: string, format: date}
+                entries:
+                  type: array
+                  items:
+                    type: object
+                    required: [student_id, status]
+                    properties:
+                      student_id: {$ref: '#/components/schemas/Uuid'}
+                      status: {type: string, enum: [hadir, sakit, izin, alpa]}
+                      catatan: {type: string, nullable: true, maxLength: 255}
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
 
   /guru/exams:
     get:
@@ -2725,7 +2832,14 @@ components:
       type: object
       required: [judul, durasi_menit]
       properties:
-        subject_id: {$ref: '#/components/schemas/Uuid'}
+        class_id:
+          allOf:
+            - $ref: '#/components/schemas/Uuid'
+          description: Kelas sasaran CBT; wajib untuk ujian baru dan harus termasuk penugasan mengajar guru.
+        subject_id:
+          allOf:
+            - $ref: '#/components/schemas/Uuid'
+          description: Mapel ujian; harus berpasangan dengan class_id pada penugasan mengajar guru.
         judul: {type: string, maxLength: 200}
         deskripsi: {type: string, maxLength: 10000, nullable: true}
         durasi_menit: {type: integer, minimum: 1, maximum: 600}

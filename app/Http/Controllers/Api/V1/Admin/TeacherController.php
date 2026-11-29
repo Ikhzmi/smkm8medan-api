@@ -6,6 +6,7 @@ use App\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\TeacherRequest;
 use App\Models\Teacher;
+use App\Models\TeachingAssignment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -112,6 +113,47 @@ class TeacherController extends Controller
             : 'Data guru berhasil diperbarui.');
     }
 
+    public function assignments(Teacher $teacher): JsonResponse
+    {
+        return ApiResponse::success($this->assignmentRows($teacher));
+    }
+
+    public function syncAssignments(Request $request, Teacher $teacher): JsonResponse
+    {
+        $data = $request->validate([
+            'assignments' => ['present', 'array', 'max:300'],
+            'assignments.*.class_id' => ['required', 'uuid', 'exists:classes,id'],
+            'assignments.*.subject_id' => ['required', 'uuid', 'exists:subjects,id'],
+        ]);
+
+        $pairs = collect($data['assignments'])
+            ->map(fn (array $row): array => [
+                'class_id' => $row['class_id'],
+                'subject_id' => $row['subject_id'],
+            ])
+            ->unique(fn (array $row): string => $row['class_id'].'|'.$row['subject_id'])
+            ->values();
+
+        DB::transaction(function () use ($pairs, $teacher): void {
+            $keep = $pairs->map(fn (array $row): string => $row['class_id'].'|'.$row['subject_id'])->all();
+
+            $teacher->teachingAssignments()->get()->each(function (TeachingAssignment $row) use ($keep): void {
+                if (! in_array($row->class_id.'|'.$row->subject_id, $keep, true)) {
+                    $row->delete();
+                }
+            });
+
+            $pairs->each(function (array $row) use ($teacher): void {
+                $teacher->teachingAssignments()->firstOrCreate([
+                    'class_id' => $row['class_id'],
+                    'subject_id' => $row['subject_id'],
+                ]);
+            });
+        });
+
+        return ApiResponse::success($this->assignmentRows($teacher), 'Penugasan mengajar berhasil disimpan.');
+    }
+
     public function destroy(Teacher $teacher): Response
     {
         DB::transaction(function () use ($teacher): void {
@@ -123,6 +165,17 @@ class TeacherController extends Controller
         });
 
         return response()->noContent();
+    }
+
+    /** @return array<int, TeachingAssignment> */
+    private function assignmentRows(Teacher $teacher): array
+    {
+        return $teacher->teachingAssignments()
+            ->with(['schoolClass', 'subject'])
+            ->get()
+            ->sortBy(fn (TeachingAssignment $row): string => ($row->schoolClass?->nama ?? '').'|'.($row->subject?->nama ?? ''))
+            ->values()
+            ->all();
     }
 
     /** @param array<string,mixed> $data @return array<string,mixed> */

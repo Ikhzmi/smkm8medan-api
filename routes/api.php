@@ -57,6 +57,8 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/accounts/{user}', [AccountController::class, 'destroy']);
         Route::get('/teachers', [TeacherController::class, 'index']);
         Route::post('/teachers', [TeacherController::class, 'store']);
+        Route::get('/teachers/{teacher}/assignments', [TeacherController::class, 'assignments']);
+        Route::put('/teachers/{teacher}/assignments', [TeacherController::class, 'syncAssignments']);
         Route::patch('/teachers/{teacher}', [TeacherController::class, 'update']);
         Route::delete('/teachers/{teacher}', [TeacherController::class, 'destroy']);
         Route::get('/students', [StudentController::class, 'index']);
@@ -132,6 +134,7 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('signed')->name('guru.submissions.file');
         Route::get('/dashboard', [DashboardController::class, 'teacher']);
         Route::get('/schedules', [DashboardController::class, 'teacherSchedules']);
+        Route::get('/teaching-assignments', [DashboardController::class, 'teacherTeachingAssignments']);
         Route::get('/classes/{schoolClass}/students', [DashboardController::class, 'teacherClassStudents']);
         Route::get('/exams', [ExamController::class, 'teacherExams']);
         Route::post('/exams', [ExamController::class, 'storeExam']);

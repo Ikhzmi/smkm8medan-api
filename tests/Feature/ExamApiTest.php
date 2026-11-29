@@ -3,6 +3,7 @@
 use App\Models\Attempt;
 use App\Models\Exam;
 use App\Models\Question;
+use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
@@ -14,10 +15,12 @@ uses(RefreshDatabase::class);
 test('student can complete an exam without receiving the answer key', function () {
     $teacherUser = User::factory()->create(['role' => 'guru']);
     $teacher = Teacher::query()->create(['user_id' => $teacherUser->getKey(), 'nama' => 'Guru Ujian']);
+    $class = SchoolClass::query()->create(['nama' => 'X Ujian', 'tingkat' => 10, 'tahun_ajaran' => '2026/2027']);
     $studentUser = User::factory()->create(['role' => 'siswa']);
-    $student = Student::query()->create(['user_id' => $studentUser->getKey(), 'nisn' => '8000000001', 'nama' => 'Siswa Ujian']);
+    $student = Student::query()->create(['user_id' => $studentUser->getKey(), 'nisn' => '8000000001', 'nama' => 'Siswa Ujian', 'class_id' => $class->getKey()]);
     $exam = Exam::query()->create([
         'teacher_id' => $teacher->getKey(),
+        'class_id' => $class->getKey(),
         'judul' => 'Ujian API',
         'durasi_menit' => 60,
         'is_active' => true,
@@ -84,10 +87,11 @@ test('teacher exam recap aggregates attempts and returns only completed scored s
 test('teacher can read an exam recap and reset a student attempt', function () {
     $teacherUser = User::factory()->create(['role' => 'guru']);
     $teacher = Teacher::query()->create(['user_id' => $teacherUser->getKey(), 'nama' => 'Guru Rekap Ujian']);
+    $class = SchoolClass::query()->create(['nama' => 'X Rekap', 'tingkat' => 10, 'tahun_ajaran' => '2026/2027']);
     $studentUser = User::factory()->create(['role' => 'siswa']);
-    Student::query()->create(['user_id' => $studentUser->getKey(), 'nisn' => '8000000002', 'nama' => 'Siswa Rekap']);
+    Student::query()->create(['user_id' => $studentUser->getKey(), 'nisn' => '8000000002', 'nama' => 'Siswa Rekap', 'class_id' => $class->getKey()]);
     $exam = Exam::query()->create([
-        'teacher_id' => $teacher->getKey(), 'judul' => 'Ujian Rekap', 'durasi_menit' => 60,
+        'teacher_id' => $teacher->getKey(), 'class_id' => $class->getKey(), 'judul' => 'Ujian Rekap', 'durasi_menit' => 60,
         'is_active' => true, 'acak_soal' => false,
     ]);
     Question::query()->create([
@@ -102,4 +106,33 @@ test('teacher can read an exam recap and reset a student attempt', function () {
     $this->getJson('/api/v1/guru/exams/'.$exam->getKey().'/recap')->assertOk()->assertJsonPath('data.total_attempts', 1);
     $this->postJson('/api/v1/guru/attempts/'.$attemptId.'/reset')->assertOk();
     $this->getJson('/api/v1/guru/exams/'.$exam->getKey().'/recap')->assertOk()->assertJsonPath('data.total_attempts', 0);
+});
+
+test('student can only see and start exams for their own class', function () {
+    $teacherUser = User::factory()->create(['role' => 'guru']);
+    $teacher = Teacher::query()->create(['user_id' => $teacherUser->getKey(), 'nama' => 'Guru Kelas Ujian']);
+    $classA = SchoolClass::query()->create(['nama' => 'X A Ujian', 'tingkat' => 10, 'tahun_ajaran' => '2026/2027']);
+    $classB = SchoolClass::query()->create(['nama' => 'X B Ujian', 'tingkat' => 10, 'tahun_ajaran' => '2026/2027']);
+    $studentAUser = User::factory()->create(['role' => 'siswa']);
+    Student::query()->create(['user_id' => $studentAUser->getKey(), 'nisn' => '8000000010', 'nama' => 'Siswa Kelas A', 'class_id' => $classA->getKey()]);
+    $studentBUser = User::factory()->create(['role' => 'siswa']);
+    Student::query()->create(['user_id' => $studentBUser->getKey(), 'nisn' => '8000000011', 'nama' => 'Siswa Kelas B', 'class_id' => $classB->getKey()]);
+    $exam = Exam::query()->create([
+        'teacher_id' => $teacher->getKey(), 'class_id' => $classA->getKey(), 'judul' => 'Ujian Kelas A',
+        'durasi_menit' => 60, 'is_active' => true, 'acak_soal' => false,
+    ]);
+    Question::query()->create([
+        'exam_id' => $exam->getKey(), 'tipe' => 'pg', 'pertanyaan' => 'Soal kelas A',
+        'opsi' => ['A' => 'Benar'], 'kunci_jawaban' => 'A', 'bobot' => 1,
+    ]);
+
+    Sanctum::actingAs($studentBUser);
+    $this->getJson('/api/v1/siswa/exams')->assertOk()->assertJsonCount(0, 'data');
+    $this->postJson('/api/v1/siswa/exams/'.$exam->getKey().'/attempts')
+        ->assertStatus(403)
+        ->assertJsonPath('code', 'EXAM_CLASS_MISMATCH');
+
+    Sanctum::actingAs($studentAUser);
+    $this->getJson('/api/v1/siswa/exams')->assertOk()->assertJsonCount(1, 'data');
+    $this->postJson('/api/v1/siswa/exams/'.$exam->getKey().'/attempts')->assertCreated();
 });

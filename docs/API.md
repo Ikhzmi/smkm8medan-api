@@ -49,6 +49,8 @@ Form publik yang rate-limited: `POST /public/ppdb`,
 - Accounts: `GET/POST /admin/accounts`, `PATCH /admin/accounts/{id}/role`,
   `POST /admin/accounts/{id}/reset-password`, `DELETE /admin/accounts/{id}`.
 - People: CRUD `/admin/teachers`, CRUD `/admin/students`.
+- Penugasan mengajar: `GET/PUT /admin/teachers/{id}/assignments` untuk
+  menetapkan kombinasi kelas + mapel yang boleh dipakai guru.
 - Academic: CRUD `/admin/majors`, `/admin/classes`, `/admin/subjects`,
   `/admin/schedules`; anggota kelas melalui
   `GET /admin/classes/{id}/students`.
@@ -61,6 +63,8 @@ Form publik yang rate-limited: `POST /public/ppdb`,
 
 ## Guru
 
+- Penugasan: `GET /guru/teaching-assignments`; materi, tugas, dan ujian
+  hanya boleh dibuat pada kelas/mapel yang ditetapkan admin.
 - LMS: CRUD `/guru/materials`, CRUD `/guru/assignments`,
   `GET /guru/assignments/{id}/submissions`,
   `PATCH /guru/submissions/{id}/grade`, download submission.

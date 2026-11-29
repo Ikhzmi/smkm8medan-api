@@ -10,6 +10,7 @@ use App\Models\Material;
 use App\Models\Schedule;
 use App\Models\SchoolClass;
 use App\Models\Submission;
+use App\Models\TeachingAssignment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -62,6 +63,22 @@ class DashboardController extends Controller
         return ApiResponse::paginated(Schedule::query()->with(['schoolClass', 'subject'])->where('teacher_id', $teacher->getKey())->orderBy('hari')->orderBy('jam_mulai')->paginate(min(max($request->integer('per_page', 50), 1), 100)));
     }
 
+    public function teacherTeachingAssignments(Request $request): JsonResponse
+    {
+        $teacher = $request->user()->teacher;
+        if (! $teacher) {
+            return ApiResponse::error('Profil guru belum tersedia.', [], 403, 'GURU_PROFILE_NOT_FOUND');
+        }
+
+        $rows = $teacher->teachingAssignments()
+            ->with(['schoolClass', 'subject'])
+            ->get()
+            ->sortBy(fn (TeachingAssignment $row): string => ($row->schoolClass?->nama ?? '').'|'.($row->subject?->nama ?? ''))
+            ->values();
+
+        return ApiResponse::success($rows);
+    }
+
     public function teacherClassStudents(Request $request, SchoolClass $schoolClass): JsonResponse
     {
         $teacher = $request->user()->teacher;
@@ -69,7 +86,7 @@ class DashboardController extends Controller
             return ApiResponse::error('Profil guru belum tersedia.', [], 403, 'GURU_PROFILE_NOT_FOUND');
         }
 
-        $teaches = Schedule::query()
+        $teaches = TeachingAssignment::query()
             ->where('teacher_id', $teacher->getKey())
             ->where('class_id', $schoolClass->getKey())
             ->exists();

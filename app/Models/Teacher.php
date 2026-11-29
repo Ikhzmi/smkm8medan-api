@@ -24,6 +24,11 @@ class Teacher extends DomainModel
         return $this->hasMany(Exam::class);
     }
 
+    public function teachingAssignments(): HasMany
+    {
+        return $this->hasMany(TeachingAssignment::class);
+    }
+
     public function examEvents(): HasMany
     {
         return $this->hasMany(ExamEvent::class);

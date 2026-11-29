@@ -916,6 +916,45 @@
                             }
                         },
                         {
+                            "name": "Penugasan mengajar guru",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": "{{base_url}}/admin/teachers/{{teacher_id}}/assignments"
+                            }
+                        },
+                        {
+                            "name": "Sinkronkan penugasan mengajar guru",
+                            "request": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": "{{base_url}}/admin/teachers/{{teacher_id}}/assignments",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"assignments\": [\n        {\n            \"class_id\": \"{{class_id}}\",\n            \"subject_id\": \"{{subject_id}}\"\n        }\n    ]\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
                             "name": "Hapus guru",
                             "request": {
                                 "method": "DELETE",
@@ -2291,6 +2330,20 @@
                             }
                         },
                         {
+                            "name": "Penugasan mengajar saya",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": "{{base_url}}/guru/teaching-assignments",
+                                "description": "Kelas dan mapel yang ditetapkan admin. Form materi/tugas/ujian guru hanya boleh memakai kombinasi ini."
+                            }
+                        },
+                        {
                             "name": "Daftar siswa kelas yang diampu",
                             "request": {
                                 "method": "GET",
@@ -2404,7 +2457,7 @@
                                 "url": "{{base_url}}/guru/materials/{{material_id}}",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"judul\": \"Materi Baru (Updated)\",\n    \"is_published\": true\n}",
+                                    "raw": "{\n    \"class_id\": \"{{class_id}}\",\n    \"subject_id\": \"{{subject_id}}\",\n    \"judul\": \"Materi Baru (Updated)\",\n    \"is_published\": true\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -2616,7 +2669,7 @@
                                 "url": "{{base_url}}/guru/assignments/{{assignment_id}}",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"judul\": \"Tugas Baru (Updated)\",\n    \"is_published\": true\n}",
+                                    "raw": "{\n    \"class_id\": \"{{class_id}}\",\n    \"subject_id\": \"{{subject_id}}\",\n    \"judul\": \"Tugas Baru (Updated)\",\n    \"is_published\": true\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -2915,7 +2968,7 @@
                                 "url": "{{base_url}}/guru/exams",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"subject_id\": \"{{subject_id}}\",\n    \"judul\": \"Ujian Baru\",\n    \"deskripsi\": \"Ujian contoh untuk data development.\",\n    \"durasi_menit\": 60,\n    \"waktu_mulai\": null,\n    \"waktu_selesai\": null,\n    \"is_active\": false,\n    \"is_approved\": false,\n    \"butuh_kode\": true,\n    \"admin_override\": false,\n    \"acak_soal\": false\n}",
+                                    "raw": "{\n    \"class_id\": \"{{class_id}}\",\n    \"subject_id\": \"{{subject_id}}\",\n    \"judul\": \"Ujian Baru\",\n    \"deskripsi\": \"Ujian contoh untuk data development.\",\n    \"durasi_menit\": 60,\n    \"waktu_mulai\": null,\n    \"waktu_selesai\": null,\n    \"is_active\": false,\n    \"is_approved\": false,\n    \"butuh_kode\": true,\n    \"admin_override\": false,\n    \"acak_soal\": false\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -2957,7 +3010,7 @@
                                 "url": "{{base_url}}/guru/exams/{{exam_id}}",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"judul\": \"Ujian Baru (Updated)\",\n    \"is_active\": true\n}",
+                                    "raw": "{\n    \"class_id\": \"{{class_id}}\",\n    \"subject_id\": \"{{subject_id}}\",\n    \"judul\": \"Ujian Baru (Updated)\",\n    \"is_active\": true\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"

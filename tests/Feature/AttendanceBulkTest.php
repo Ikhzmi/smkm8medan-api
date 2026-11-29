@@ -36,7 +36,7 @@ test('bulk presensi menyimpan satu kelas dalam satu request', function () {
     $this->postJson('/api/v1/guru/attendance/bulk', [
         'schedule_id' => $this->schedule->getKey(),
         'tanggal' => $this->tanggal,
-        'entries' => $this->entries(),
+        'entries' => ($this->entries)(),
     ])->assertOk()->assertJsonCount(3, 'data');
 
     expect(Attendance::query()->count())->toBe(3);
@@ -56,12 +56,12 @@ test('bulk presensi memperbarui baris yang sudah ada tanpa duplikat', function (
     $payload = [
         'schedule_id' => $this->schedule->getKey(),
         'tanggal' => $this->tanggal,
-        'entries' => $this->entries(),
+        'entries' => ($this->entries)(),
     ];
     $this->postJson('/api/v1/guru/attendance/bulk', $payload)->assertOk();
     $firstIds = Attendance::query()->pluck('id')->all();
 
-    $payload['entries'] = $this->entries('sakit');
+    $payload['entries'] = ($this->entries)('sakit');
     $payload['entries'][0]['jam_masuk'] = '07:45';
     $payload['entries'][0]['catatan'] = 'Terlambat karena hujan';
 
@@ -82,7 +82,7 @@ test('bulk presensi menolak siswa di luar kelas dan tidak menulis sebagian', fun
     Sanctum::actingAs($this->teacherUser);
 
     $outsider = Student::factory()->create(['class_id' => SchoolClass::factory()->create()->getKey()]);
-    $entries = $this->entries();
+    $entries = ($this->entries)();
     $entries[] = ['student_id' => $outsider->getKey(), 'status' => 'hadir'];
 
     $this->postJson('/api/v1/guru/attendance/bulk', [
@@ -101,7 +101,7 @@ test('bulk presensi menolak jadwal milik guru lain', function () {
     $this->postJson('/api/v1/guru/attendance/bulk', [
         'schedule_id' => $other->getKey(),
         'tanggal' => $this->tanggal,
-        'entries' => $this->entries(),
+        'entries' => ($this->entries)(),
     ])->assertNotFound();
 
     expect(Attendance::query()->count())->toBe(0);

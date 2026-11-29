@@ -6,6 +6,7 @@ use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Submission;
 use App\Models\Teacher;
+use App\Models\TeachingAssignment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -23,6 +24,11 @@ test('teacher publishes LMS content and student submits one assignment', functio
     $subject = Subject::query()->create(['kode' => 'TST', 'nama' => 'Testing']);
     $studentUser = User::factory()->create(['role' => 'siswa']);
     $student = Student::query()->create(['user_id' => $studentUser->getKey(), 'nisn' => '9000000001', 'nama' => 'Siswa Test', 'class_id' => $class->getKey()]);
+    TeachingAssignment::query()->create([
+        'teacher_id' => $teacher->getKey(),
+        'class_id' => $class->getKey(),
+        'subject_id' => $subject->getKey(),
+    ]);
 
     Sanctum::actingAs($teacherUser);
     $materialId = $this->postJson('/api/v1/guru/materials', [
@@ -58,6 +64,71 @@ test('teacher publishes LMS content and student submits one assignment', functio
     $this->post('/api/v1/guru/materials/'.$materialId.'/file', [
         'file' => UploadedFile::fake()->create('materi.pdf', 10, 'application/pdf'),
     ])->assertOk();
+});
+
+test('teacher cannot create content outside the assigned class and subject pair', function () {
+    $teacherUser = User::factory()->create(['role' => 'guru']);
+    $teacher = Teacher::query()->create(['user_id' => $teacherUser->getKey(), 'nama' => 'Guru Scope']);
+    $classA = SchoolClass::query()->create(['nama' => 'X A', 'tingkat' => 10, 'tahun_ajaran' => '2026/2027']);
+    $classB = SchoolClass::query()->create(['nama' => 'X B', 'tingkat' => 10, 'tahun_ajaran' => '2026/2027']);
+    $subjectA = Subject::query()->create(['kode' => 'SCA', 'nama' => 'Scope A']);
+    $subjectB = Subject::query()->create(['kode' => 'SCB', 'nama' => 'Scope B']);
+    TeachingAssignment::query()->create([
+        'teacher_id' => $teacher->getKey(),
+        'class_id' => $classA->getKey(),
+        'subject_id' => $subjectA->getKey(),
+    ]);
+
+    Sanctum::actingAs($teacherUser);
+
+    $this->postJson('/api/v1/guru/materials', [
+        'judul' => 'Materi Luar Scope',
+        'tipe' => 'teks',
+        'class_id' => $classB->getKey(),
+        'subject_id' => $subjectA->getKey(),
+    ])->assertStatus(403)->assertJsonPath('code', 'TEACHING_SCOPE_DENIED');
+
+    $this->postJson('/api/v1/guru/assignments', [
+        'judul' => 'Tugas Luar Scope',
+        'class_id' => $classA->getKey(),
+        'subject_id' => $subjectB->getKey(),
+    ])->assertStatus(403)->assertJsonPath('code', 'TEACHING_SCOPE_DENIED');
+
+    $this->postJson('/api/v1/guru/exams', [
+        'judul' => 'Ujian Luar Scope',
+        'durasi_menit' => 30,
+        'class_id' => $classB->getKey(),
+        'subject_id' => $subjectB->getKey(),
+    ])->assertStatus(403)->assertJsonPath('code', 'TEACHING_SCOPE_DENIED');
+
+    $this->postJson('/api/v1/guru/exams', [
+        'judul' => 'Ujian Kombinasi Salah',
+        'durasi_menit' => 30,
+        'class_id' => $classA->getKey(),
+        'subject_id' => $subjectB->getKey(),
+    ])->assertStatus(403)->assertJsonPath('code', 'TEACHING_SCOPE_DENIED');
+
+    $this->postJson('/api/v1/guru/exams', [
+        'judul' => 'Ujian Tanpa Kelas',
+        'durasi_menit' => 30,
+        'subject_id' => $subjectA->getKey(),
+    ])->assertStatus(422)->assertJsonPath('code', 'TEACHING_SCOPE_REQUIRED');
+
+    $this->postJson('/api/v1/guru/materials', [
+        'judul' => 'Materi Dalam Scope',
+        'tipe' => 'teks',
+        'class_id' => $classA->getKey(),
+        'subject_id' => $subjectA->getKey(),
+    ])->assertCreated();
+
+    $this->postJson('/api/v1/guru/exams', [
+        'judul' => 'Ujian Dalam Scope',
+        'durasi_menit' => 30,
+        'class_id' => $classA->getKey(),
+        'subject_id' => $subjectA->getKey(),
+    ])->assertCreated()
+        ->assertJsonPath('data.class_id', $classA->getKey())
+        ->assertJsonPath('data.school_class.id', $classA->getKey());
 });
 
 test('teacher submission download returns a temporary signed URL', function () {

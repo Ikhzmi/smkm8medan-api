@@ -8,6 +8,9 @@ use App\Models\Attempt;
 use App\Models\Exam;
 use App\Models\ExamUnlock;
 use App\Models\Question;
+use App\Models\Student;
+use App\Models\Teacher;
+use App\Models\TeachingAssignment;
 use App\Services\ExamService;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +27,7 @@ class ExamController extends Controller
             return ApiResponse::error('Profil guru belum tersedia.', [], 403, 'GURU_PROFILE_NOT_FOUND');
         }
 
-        return ApiResponse::paginated($teacher->exams()->with(['subject', 'code'])->withCount('questions')->latest()->paginate(min(max($request->integer('per_page', 20), 1), 100)));
+        return ApiResponse::paginated($teacher->exams()->with(['subject', 'schoolClass', 'code'])->withCount('questions')->latest()->paginate(min(max($request->integer('per_page', 20), 1), 100)));
     }
 
     public function storeExam(Request $request): JsonResponse
@@ -34,17 +37,32 @@ class ExamController extends Controller
             return ApiResponse::error('Profil guru belum tersedia.', [], 403, 'GURU_PROFILE_NOT_FOUND');
         }
         $data = $request->validate($this->examRules());
+
+        if ($error = $this->scopeError($teacher, $data['class_id'] ?? null, $data['subject_id'] ?? null)) {
+            return $error;
+        }
+
         $data['teacher_id'] = $teacher->getKey();
 
-        return ApiResponse::created(Exam::query()->create($data)->load('subject'), 'Ujian berhasil dibuat.');
+        return ApiResponse::created(Exam::query()->create($data)->load(['subject', 'schoolClass']), 'Ujian berhasil dibuat.');
     }
 
     public function updateExam(Request $request, Exam $exam): JsonResponse
     {
         $this->ensureTeacherOwns($request, $exam);
-        $exam->update($request->validate($this->examRules(false)));
+        $teacher = $request->user()->teacher;
+        if (! $teacher) {
+            return ApiResponse::error('Profil guru belum tersedia.', [], 403, 'GURU_PROFILE_NOT_FOUND');
+        }
+        $data = $request->validate($this->examRules(false));
 
-        return ApiResponse::success($exam->fresh()->load('subject'), 'Ujian berhasil diperbarui.');
+        if ($error = $this->scopeError($teacher, $data['class_id'] ?? $exam->class_id, $data['subject_id'] ?? $exam->subject_id)) {
+            return $error;
+        }
+
+        $exam->update($data);
+
+        return ApiResponse::success($exam->fresh()->load(['subject', 'schoolClass']), 'Ujian berhasil diperbarui.');
     }
 
     public function destroyExam(Request $request, Exam $exam): Response
@@ -184,9 +202,20 @@ class ExamController extends Controller
             return ApiResponse::error('Profil siswa belum tersedia.', [], 403, 'SISWA_PROFILE_NOT_FOUND');
         }
 
-        $exams = Exam::query()->withCount('questions')->where('is_active', true)->with(['subject', 'attempts' => fn (Relation $relation): Relation => $relation->where('student_id', $student->getKey())])->latest()->paginate(min(max($request->integer('per_page', 20), 1), 100));
+        $query = Exam::query()
+            ->withCount('questions')
+            ->where('is_active', true)
+            ->whereNotNull('class_id')
+            ->with(['subject', 'schoolClass', 'attempts' => fn (Relation $relation): Relation => $relation->where('student_id', $student->getKey())])
+            ->latest();
 
-        return ApiResponse::paginated($exams);
+        if ($student->class_id) {
+            $query->where('class_id', $student->class_id);
+        } else {
+            $query->whereRaw('1 = 0');
+        }
+
+        return ApiResponse::paginated($query->paginate(min(max($request->integer('per_page', 20), 1), 100)));
     }
 
     public function hasUnlock(Request $request, Exam $exam): JsonResponse
@@ -194,6 +223,10 @@ class ExamController extends Controller
         $student = $request->user()->student;
         if (! $student) {
             return ApiResponse::error('Profil siswa belum tersedia.', [], 403, 'SISWA_PROFILE_NOT_FOUND');
+        }
+
+        if ($error = $this->studentClassError($student, $exam)) {
+            return $error;
         }
 
         return ApiResponse::success(['unlocked' => ExamUnlock::query()->where('exam_id', $exam->getKey())->where('student_id', $student->getKey())->exists()]);
@@ -205,6 +238,10 @@ class ExamController extends Controller
         if (! $student) {
             return ApiResponse::error('Profil siswa belum tersedia.', [], 403, 'SISWA_PROFILE_NOT_FOUND');
         }
+        if ($error = $this->studentClassError($student, $exam)) {
+            return $error;
+        }
+
         $data = $request->validate(['code' => ['required', 'string', 'min:4', 'max:10']]);
         if (! $service->unlock($exam, $student, $data['code'])) {
             return ApiResponse::error('Kode ujian salah.', ['code' => ['Kode tidak valid.']], 422, 'INVALID_EXAM_CODE');
@@ -218,6 +255,10 @@ class ExamController extends Controller
         $student = $request->user()->student;
         if (! $student) {
             return ApiResponse::error('Profil siswa belum tersedia.', [], 403, 'SISWA_PROFILE_NOT_FOUND');
+        }
+
+        if ($error = $this->studentClassError($student, $exam)) {
+            return $error;
         }
 
         return $this->result($service->start($exam, $student));
@@ -288,11 +329,55 @@ class ExamController extends Controller
         }
     }
 
+    private function scopeError(Teacher $teacher, ?string $classId, ?string $subjectId): ?JsonResponse
+    {
+        if (! $classId || ! $subjectId) {
+            return ApiResponse::error(
+                'Pilih kelas dan mata pelajaran yang Anda ampu. Hubungi admin bila penugasan mengajar belum diatur.',
+                ['class_id' => ['Kelas wajib dipilih.'], 'subject_id' => ['Mata pelajaran wajib dipilih.']],
+                422,
+                'TEACHING_SCOPE_REQUIRED',
+            );
+        }
+
+        $assigned = TeachingAssignment::query()
+            ->where('teacher_id', $teacher->getKey())
+            ->where('class_id', $classId)
+            ->where('subject_id', $subjectId)
+            ->exists();
+
+        if (! $assigned) {
+            return ApiResponse::error(
+                'Anda tidak mengampu kelas dan mata pelajaran ini. Hubungi admin untuk memperbarui penugasan mengajar.',
+                [],
+                403,
+                'TEACHING_SCOPE_DENIED',
+            );
+        }
+
+        return null;
+    }
+
+    private function studentClassError(Student $student, Exam $exam): ?JsonResponse
+    {
+        if (! $student->class_id || ! $exam->class_id || $exam->class_id !== $student->class_id) {
+            return ApiResponse::error(
+                'Ujian ini hanya tersedia untuk kelas yang ditentukan guru.',
+                [],
+                403,
+                'EXAM_CLASS_MISMATCH',
+            );
+        }
+
+        return null;
+    }
+
     /** @return array<string, mixed> */
     private function examRules(bool $required = true): array
     {
         return [
             'subject_id' => ['nullable', 'uuid', 'exists:subjects,id'],
+            'class_id' => ['nullable', 'uuid', 'exists:classes,id'],
             'judul' => [$required ? 'required' : 'sometimes', 'string', 'max:200'],
             'deskripsi' => ['nullable', 'string', 'max:10000'],
             'durasi_menit' => [$required ? 'required' : 'sometimes', 'integer', 'between:1,600'],

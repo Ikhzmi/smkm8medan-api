@@ -8,6 +8,8 @@ use App\Models\Assignment;
 use App\Models\Attempt;
 use App\Models\Material;
 use App\Models\Submission;
+use App\Models\Teacher;
+use App\Models\TeachingAssignment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,6 +42,11 @@ class LmsController extends Controller
         }
 
         $data = $request->validate($this->materialRules());
+
+        if ($error = $this->scopeError($teacher, $data['class_id'] ?? null, $data['subject_id'] ?? null)) {
+            return $error;
+        }
+
         $data['teacher_id'] = $teacher->getKey();
 
         if ($request->hasFile('file')) {
@@ -50,10 +57,6 @@ class LmsController extends Controller
 
         if (($data['tipe'] ?? null) === 'file' && empty($data['file_url'])) {
             return ApiResponse::error('Materi tipe file harus memiliki berkas PDF.', ['file' => ['Berkas PDF wajib diunggah.']]);
-        }
-
-        if (($data['is_published'] ?? false) && (empty($data['subject_id']) || empty($data['class_id']))) {
-            return ApiResponse::error('Materi terbit harus memiliki kelas dan mata pelajaran.', [], 422, 'PUBLISHED_SCOPE_REQUIRED');
         }
 
         return ApiResponse::created(Material::query()->create($data)->load(['schoolClass', 'subject']), 'Materi berhasil dibuat.');
@@ -68,6 +71,15 @@ class LmsController extends Controller
         }
 
         $data = $request->validate($this->materialRules(false));
+
+        if ($error = $this->scopeError(
+            $teacher,
+            $data['class_id'] ?? $material->class_id,
+            $data['subject_id'] ?? $material->subject_id,
+        )) {
+            return $error;
+        }
+
         $material->update($data);
 
         return ApiResponse::success($material->fresh()->load(['schoolClass', 'subject']), 'Materi berhasil diperbarui.');
@@ -160,8 +172,10 @@ class LmsController extends Controller
             abort(404);
         }
 
-        if (! $material->is_published && (! $material->class_id || ! $material->subject_id)) {
-            return ApiResponse::error('Materi terbit harus memiliki kelas dan mata pelajaran.', [], 422, 'PUBLISHED_SCOPE_REQUIRED');
+        if (! $material->is_published) {
+            if ($error = $this->scopeError($teacher, $material->class_id, $material->subject_id)) {
+                return $error;
+            }
         }
 
         $material->update(['is_published' => ! $material->is_published]);
@@ -191,11 +205,12 @@ class LmsController extends Controller
         }
 
         $data = $request->validate($this->assignmentRules());
-        $data['teacher_id'] = $teacher->getKey();
 
-        if (($data['is_published'] ?? false) && (empty($data['subject_id']) || empty($data['class_id']))) {
-            return ApiResponse::error('Tugas terbit harus memiliki kelas dan mata pelajaran.', [], 422, 'PUBLISHED_SCOPE_REQUIRED');
+        if ($error = $this->scopeError($teacher, $data['class_id'] ?? null, $data['subject_id'] ?? null)) {
+            return $error;
         }
+
+        $data['teacher_id'] = $teacher->getKey();
 
         return ApiResponse::created(Assignment::query()->create($data)->load(['schoolClass', 'subject']), 'Tugas berhasil dibuat.');
     }
@@ -208,7 +223,17 @@ class LmsController extends Controller
             abort(404);
         }
 
-        $assignment->update($request->validate($this->assignmentRules(false)));
+        $data = $request->validate($this->assignmentRules(false));
+
+        if ($error = $this->scopeError(
+            $teacher,
+            $data['class_id'] ?? $assignment->class_id,
+            $data['subject_id'] ?? $assignment->subject_id,
+        )) {
+            return $error;
+        }
+
+        $assignment->update($data);
 
         return ApiResponse::success($assignment->fresh()->load(['schoolClass', 'subject']), 'Tugas berhasil diperbarui.');
     }
@@ -234,8 +259,10 @@ class LmsController extends Controller
             abort(404);
         }
 
-        if (! $assignment->is_published && (! $assignment->class_id || ! $assignment->subject_id)) {
-            return ApiResponse::error('Tugas terbit harus memiliki kelas dan mata pelajaran.', [], 422, 'PUBLISHED_SCOPE_REQUIRED');
+        if (! $assignment->is_published) {
+            if ($error = $this->scopeError($teacher, $assignment->class_id, $assignment->subject_id)) {
+                return $error;
+            }
         }
 
         $assignment->update(['is_published' => ! $assignment->is_published]);
@@ -554,6 +581,35 @@ class LmsController extends Controller
             'text/plain' => 'txt',
             default => 'bin',
         };
+    }
+
+    private function scopeError(Teacher $teacher, ?string $classId, ?string $subjectId): ?JsonResponse
+    {
+        if (! $classId || ! $subjectId) {
+            return ApiResponse::error(
+                'Pilih kelas dan mata pelajaran yang Anda ampu. Hubungi admin bila penugasan mengajar belum diatur.',
+                ['class_id' => ['Kelas wajib dipilih.'], 'subject_id' => ['Mata pelajaran wajib dipilih.']],
+                422,
+                'TEACHING_SCOPE_REQUIRED',
+            );
+        }
+
+        $assigned = TeachingAssignment::query()
+            ->where('teacher_id', $teacher->getKey())
+            ->where('class_id', $classId)
+            ->where('subject_id', $subjectId)
+            ->exists();
+
+        if (! $assigned) {
+            return ApiResponse::error(
+                'Anda tidak mengampu kelas dan mata pelajaran ini. Hubungi admin untuk memperbarui penugasan mengajar.',
+                [],
+                403,
+                'TEACHING_SCOPE_DENIED',
+            );
+        }
+
+        return null;
     }
 
     /** @return array<string, mixed> */
