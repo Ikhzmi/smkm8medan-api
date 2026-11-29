@@ -91,6 +91,9 @@ class DatabaseSeeder extends Seeder
                     'department' => $number % 2 === 0 ? 'DKV' : 'TKJ',
                     'email' => $user->email,
                     'jam_kerja' => '07:30–14:00',
+                    // Guru demo tetap bisa login, tetapi tidak ditampilkan
+                    // sebagai tenaga pendidik di halaman publik.
+                    'is_active' => false,
                 ],
             );
         });

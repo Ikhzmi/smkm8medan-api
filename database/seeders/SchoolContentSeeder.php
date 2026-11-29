@@ -360,10 +360,12 @@ class SchoolContentSeeder extends Seeder
         foreach ($majors as $data) {
             $foto = $data['foto'];
             unset($data['foto']);
-            Major::query()->updateOrCreate(
-                ['kode' => $data['kode']],
-                $data + ['foto_url' => $this->seedAsset($foto, 'branding/jurusan'), 'is_active' => true],
-            );
+
+            $major = Major::query()->firstOrNew(['kode' => $data['kode']]);
+            $uploaded = $this->seedAsset($foto, 'branding/jurusan');
+            $major->fill($data + ['is_active' => true]);
+            $major->foto_url = $uploaded ?? $major->foto_url;
+            $major->save();
         }
     }
 
@@ -387,7 +389,7 @@ class SchoolContentSeeder extends Seeder
         'Jaka Mulia Ramadhan, ST' => 'pak jaka.png',
         'Nana Sholehayati Pohan, S.Pd' => 'mis nana.png',
         'Nur Imayanti, S.Pd' => 'mis nuri.png',
-        "Andi Syahputra, M.Kom.I" => 'pak andi.png',
+        'Andi Syahputra, M.Kom.I' => 'pak andi.png',
         'Deni Ramanda Kasbi, S.Pd' => 'pak deni.png',
         'Azandi Pratama, S.Pd' => 'pak azandi.png',
         'Indah Mustika, S.Pd' => 'bu indah.png',
@@ -429,10 +431,11 @@ class SchoolContentSeeder extends Seeder
         ];
 
         foreach ($guru as $data) {
-            Teacher::query()->updateOrCreate(
-                ['nama' => $data['nama']],
-                $data + ['foto_url' => $this->seedAsset('foto_guru/'.self::GURU_FOTO[$data['nama']], 'teachers'), 'is_active' => true],
-            );
+            $teacher = Teacher::query()->firstOrNew(['nama' => $data['nama']]);
+            $uploaded = $this->seedAsset('foto_guru/'.self::GURU_FOTO[$data['nama']], 'teachers');
+            $teacher->fill($data + ['is_active' => true]);
+            $teacher->foto_url = $uploaded ?? $teacher->foto_url;
+            $teacher->save();
         }
     }
 
@@ -460,10 +463,12 @@ class SchoolContentSeeder extends Seeder
         foreach ($utama as $data) {
             $foto = $data['foto'];
             unset($data['foto']);
-            Facility::query()->updateOrCreate(
-                ['judul' => $data['judul']],
-                $data + ['image_url' => $this->seedAsset($foto, 'fasilitas'), 'is_active' => true],
-            );
+
+            $facility = Facility::query()->firstOrNew(['judul' => $data['judul']]);
+            $uploaded = $this->seedAsset($foto, 'fasilitas');
+            $facility->fill($data + ['is_active' => true]);
+            $facility->image_url = $uploaded ?? $facility->image_url;
+            $facility->save();
         }
 
         foreach ($pendukung as $data) {
@@ -491,10 +496,12 @@ class SchoolContentSeeder extends Seeder
         foreach ($galeri as $data) {
             $foto = $data['foto'];
             unset($data['foto']);
-            Gallery::query()->updateOrCreate(
-                ['judul' => $data['judul']],
-                $data + ['image_url' => $this->seedAsset($foto, 'galeri'), 'is_active' => true],
-            );
+
+            $gallery = Gallery::query()->firstOrNew(['judul' => $data['judul']]);
+            $uploaded = $this->seedAsset($foto, 'galeri');
+            $gallery->fill($data + ['is_active' => true]);
+            $gallery->image_url = $uploaded ?? $gallery->image_url;
+            $gallery->save();
         }
     }
 
@@ -514,10 +521,12 @@ class SchoolContentSeeder extends Seeder
         foreach ($eskul as $data) {
             $foto = $data['foto'];
             unset($data['foto']);
-            Eskul::query()->updateOrCreate(
-                ['nama' => $data['nama']],
-                $data + ['image_url' => $this->seedAsset($foto, 'eskul'), 'is_active' => true],
-            );
+
+            $eskul = Eskul::query()->firstOrNew(['nama' => $data['nama']]);
+            $uploaded = $this->seedAsset($foto, 'eskul');
+            $eskul->fill($data + ['is_active' => true]);
+            $eskul->image_url = $uploaded ?? $eskul->image_url;
+            $eskul->save();
         }
     }
 
@@ -585,8 +594,28 @@ class SchoolContentSeeder extends Seeder
         $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
         $path = trim($folder, '/').'/'.Str::uuid()->toString().'.'.$extension;
 
-        if (! $disk->put($path, $content)) {
-            $this->command?->warn("  [aset] Gagal unggah {$relative} ke disk {$diskName}.");
+        $stored = false;
+        $lastError = null;
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            try {
+                $stored = $disk->put($path, $content);
+            } catch (\Throwable $exception) {
+                $stored = false;
+                $lastError = $exception->getMessage();
+            }
+
+            if ($stored) {
+                break;
+            }
+
+            if ($attempt < 3) {
+                usleep(250000);
+            }
+        }
+
+        if (! $stored) {
+            $detail = $lastError ? " ({$lastError})" : '';
+            $this->command?->warn("  [aset] Gagal unggah {$relative} ke disk {$diskName}{$detail}.");
 
             return $this->uploadedUrls[$relative] = null;
         }
