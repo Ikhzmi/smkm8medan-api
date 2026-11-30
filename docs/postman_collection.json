@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "SMKM 8 Medan API v1",
-        "description": "SMKM 8 Medan API v1: 143 request Postman untuk endpoint routes/api.php (termasuk tiga variasi login dan presigned direct upload). Default base_url adalah HTTPS development (.test); untuk produksi gunakan production_base_url (Railway). Isi token dan kredensial uji lewat Postman Variables; jangan commit rahasia. Request yang mengubah data hanya untuk staging/fixture berizin.",
+        "description": "SMKM 8 Medan API v1: 144 request Postman untuk endpoint routes/api.php (termasuk tiga variasi login dan presigned direct upload). Default base_url adalah HTTPS development (.test); untuk produksi gunakan production_base_url (Railway). Isi token dan kredensial uji lewat Postman Variables; jangan commit rahasia. Request yang mengubah data hanya untuk staging/fixture berizin.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "variable": [
@@ -534,7 +534,39 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": "{{base_url}}/public/site"
+                        "url": "{{base_url}}/public/site",
+                        "description": "Mengembalikan pengaturan situs dan objek principal dari tabel teachers (guru dengan is_principal = true)."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Kepala sekolah dibaca dari tabel teachers', function () {",
+                                    "    const data = pm.response.json().data;",
+                                    "    pm.expect(data).to.have.property('principal');",
+                                    "    if (data.principal) {",
+                                    "        pm.expect(data.principal.is_principal).to.eql(true);",
+                                    "    }",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Kepala sekolah (relasi teachers)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/public/teachers?principal=1",
+                        "description": "Hanya mengembalikan guru yang ditandai sebagai kepala sekolah."
                     }
                 },
                 {
@@ -560,7 +592,8 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": "{{base_url}}/public/teachers?per_page=20"
+                        "url": "{{base_url}}/public/teachers?per_page=20",
+                        "description": "Daftar guru aktif beserta penanda is_principal."
                     }
                 },
                 {
@@ -865,7 +898,7 @@
                                 "url": "{{base_url}}/admin/teachers",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"nama\": \"Guru Baru\",\n    \"gelar\": \"S.Pd.\",\n    \"jabatan\": \"Guru\",\n    \"department\": \"Umum\",\n    \"email\": \"gurubaru@smkm8medan.test\",\n    \"jam_kerja\": \"07:00-15:00\",\n    \"bio\": \"Guru baru untuk data development.\",\n    \"sertifikasi\": [],\n    \"foto_url\": \"https://example.test/foto.jpg\",\n    \"create_account\": true,\n    \"username\": \"gurubaru\",\n    \"password\": \"password\",\n    \"password_confirmation\": \"password\"\n}",
+                                    "raw": "{\n    \"nama\": \"Guru Baru\",\n    \"gelar\": \"S.Pd.\",\n    \"jabatan\": \"Guru\",\n    \"is_principal\": false,\n    \"department\": \"Umum\",\n    \"email\": \"gurubaru@smkm8medan.test\",\n    \"jam_kerja\": \"07:00-15:00\",\n    \"bio\": \"Guru baru untuk data development.\",\n    \"sertifikasi\": [],\n    \"foto_url\": \"https://example.test/foto.jpg\",\n    \"create_account\": true,\n    \"username\": \"gurubaru\",\n    \"password\": \"password\",\n    \"password_confirmation\": \"password\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -904,6 +937,7 @@
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/teachers/{{teacher_id}}",
+                                "description": "Kirim is_principal: true untuk menjadikan guru ini kepala sekolah. Hanya satu guru yang boleh bernilai true.",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"nama\": \"Guru Baru (Updated)\",\n    \"jabatan\": \"Wali Kelas\"\n}",

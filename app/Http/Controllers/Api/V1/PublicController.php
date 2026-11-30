@@ -25,30 +25,45 @@ class PublicController extends Controller
 {
     public function site(): JsonResponse
     {
-        return ApiResponse::success(SiteSetting::query()->pluck('value', 'key')->all());
+        $settings = SiteSetting::query()->pluck('value', 'key')->all();
+
+        // Landing page membaca identitas kepala sekolah dari tabel teachers,
+        // bukan lagi dari teks bebas di site_settings.
+        $principal = Teacher::query()
+            ->where('is_active', true)
+            ->where('is_principal', true)
+            ->first()
+            ?? Teacher::query()
+                ->where('is_active', true)
+                ->where('jabatan', 'Kepala Sekolah')
+                ->orderBy('sort_order')
+                ->first();
+
+        $settings['principal'] = $principal ? $this->teacherPayload($principal) : null;
+
+        return ApiResponse::success($settings);
     }
 
     public function majors(Request $request): JsonResponse
     {
-        return $this->list($request, Major::query()->where('is_active', true)->orderBy('kode'));
+        // Urutan kartu landing page: TKJ, DKV, AKL, TSM.
+        $query = Major::query()
+            ->where('is_active', true)
+            ->orderByRaw("CASE kode WHEN 'TKJ' THEN 0 WHEN 'DKV' THEN 1 WHEN 'AKL' THEN 2 WHEN 'TSM' THEN 3 ELSE 4 END")
+            ->orderBy('kode');
+
+        return $this->list($request, $query);
     }
 
     public function teachers(Request $request): JsonResponse
     {
         $query = Teacher::query()->where('is_active', true)->orderBy('sort_order')->orderBy('nama');
 
-        return $this->list($request, $query, static fn (Teacher $teacher): array => [
-            'id' => $teacher->getKey(),
-            'nama' => $teacher->nama,
-            'gelar' => $teacher->gelar,
-            'jabatan' => $teacher->jabatan,
-            'department' => $teacher->department,
-            'email' => $teacher->email,
-            'jam_kerja' => $teacher->jam_kerja,
-            'bio' => $teacher->bio,
-            'sertifikasi' => $teacher->sertifikasi,
-            'foto_url' => $teacher->foto_url,
-        ]);
+        if ($request->boolean('principal')) {
+            $query->where('is_principal', true);
+        }
+
+        return $this->list($request, $query, fn (Teacher $teacher): array => $this->teacherPayload($teacher));
     }
 
     public function facilities(Request $request): JsonResponse
@@ -105,6 +120,24 @@ class PublicController extends Controller
         ]);
 
         return ApiResponse::success(null, 'Kunjungan dicatat.');
+    }
+
+    /** @return array<string,mixed> */
+    private function teacherPayload(Teacher $teacher): array
+    {
+        return [
+            'id' => $teacher->getKey(),
+            'nama' => $teacher->nama,
+            'gelar' => $teacher->gelar,
+            'jabatan' => $teacher->jabatan,
+            'department' => $teacher->department,
+            'email' => $teacher->email,
+            'jam_kerja' => $teacher->jam_kerja,
+            'bio' => $teacher->bio,
+            'sertifikasi' => $teacher->sertifikasi,
+            'foto_url' => $teacher->foto_url,
+            'is_principal' => (bool) $teacher->is_principal,
+        ];
     }
 
     /** @param \Closure(object):array<string,mixed>|null $transform */

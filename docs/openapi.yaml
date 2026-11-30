@@ -187,14 +187,29 @@ paths:
       tags: [Public]
       security: []
       operationId: publicSite
+      description: |
+        Pengaturan situs publik. Objek principal diambil dari tabel teachers
+        (guru dengan is_principal = true) sehingga nama dan foto kepala sekolah
+        selalu sinkron dengan Data Guru.
       responses:
-        '200': {$ref: '#/components/responses/Success'}
+        '200':
+          description: Pengaturan situs beserta kepala sekolah aktif.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PublicSite'}
+                  message: {type: string}
 
   /public/majors:
     get:
       tags: [Public]
       security: []
       operationId: publicMajors
+      description: |
+        Jurusan aktif dari tabel majors, diurutkan untuk kartu landing page:
+        TKJ, DKV, AKL, TSM.
       parameters:
         - {$ref: '#/components/parameters/PerPage'}
       responses:
@@ -205,10 +220,25 @@ paths:
       tags: [Public]
       security: []
       operationId: publicTeachers
+      description: |
+        Daftar guru aktif. Gunakan principal=1 untuk mengambil hanya guru
+        yang ditandai sebagai kepala sekolah.
       parameters:
+        - {$ref: '#/components/parameters/PrincipalQuery'}
         - {$ref: '#/components/parameters/PerPage'}
       responses:
-        '200': {$ref: '#/components/responses/List'}
+        '200':
+          description: Daftar guru aktif.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PublicTeacher'}
+                  message: {type: string}
+                  meta: {$ref: '#/components/schemas/PaginationMeta'}
 
   /public/facilities:
     get:
@@ -2301,6 +2331,12 @@ components:
       name: status
       required: false
       schema: {type: string, enum: [baru, menunggu_verifikasi, diterima, ditolak]}
+    PrincipalQuery:
+      in: query
+      name: principal
+      required: false
+      description: Bila 1/true, hanya mengembalikan guru bertanda kepala sekolah.
+      schema: {type: boolean}
     Since:
       in: query
       name: since
@@ -2603,6 +2639,7 @@ components:
         nama: {type: string, maxLength: 150}
         gelar: {type: string, maxLength: 100, nullable: true}
         jabatan: {type: string, maxLength: 100, nullable: true}
+        is_principal: {type: boolean, description: 'Menandai guru sebagai kepala sekolah. Hanya satu guru yang boleh bernilai true.'}
         department: {type: string, maxLength: 100, nullable: true}
         email: {type: string, format: email, maxLength: 150, nullable: true}
         jam_kerja: {type: string, maxLength: 100, nullable: true}
@@ -2613,6 +2650,33 @@ components:
         username: {type: string, maxLength: 100, nullable: true}
         password: {type: string, format: password, minLength: 8, nullable: true}
         password_confirmation: {type: string, format: password, minLength: 8, nullable: true}
+    PublicTeacher:
+      type: object
+      required: [id, nama, is_principal]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        nama: {type: string, example: 'Sulastri, S.Pd.I'}
+        gelar: {type: string, nullable: true}
+        jabatan: {type: string, nullable: true, example: Kepala Sekolah}
+        department: {type: string, nullable: true}
+        email: {type: string, format: email, nullable: true}
+        jam_kerja: {type: string, nullable: true}
+        bio: {type: string, nullable: true}
+        sertifikasi:
+          type: array
+          items: {type: string}
+        foto_url: {type: string, format: uri, nullable: true}
+        is_principal: {type: boolean}
+    PublicSite:
+      type: object
+      additionalProperties: true
+      properties:
+        principal:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PublicTeacher'
+        sekolah: {type: object, additionalProperties: true}
+        profil: {type: object, additionalProperties: true}
     StudentRequest:
       type: object
       required: [nama, nisn]

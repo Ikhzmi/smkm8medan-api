@@ -94,12 +94,12 @@ SQLite; jangan menggunakan asumsi MySQL.
 
 Semua akun seeder memakai password `password` dan hanya untuk development:
 
-- `admin@smkm8medan.test` — admin
-- `kepsek` — akun Kepala Sekolah (Sulastri, S.Pd.I)
+- `admin@smkm8medan.test` - admin
+- `kepsek` - akun Kepala Sekolah (Sulastri, S.Pd.I)
 - Username guru lain = nama depan tanpa gelar, contoh `luliadi`, `rafika-sari`,
-  `muhammad-fauzul-iryandi` — dibuat oleh `TeacherAccountSeeder`
-- `guru1@smkm8medan.test` sampai `guru3@smkm8medan.test` — guru demo LMS
-- NISN `2026000001` sampai `2026000010` — siswa demo LMS
+  `muhammad-fauzul-iryandi` - dibuat oleh `TeacherAccountSeeder`
+- `guru1@smkm8medan.test` sampai `guru3@smkm8medan.test` - guru demo LMS
+- NISN `2026000001` sampai `2026000010` - siswa demo LMS
 
 Ganti password sebelum demo. Password tidak dikembalikan endpoint dan tidak
 ditulis ke log.
@@ -108,15 +108,27 @@ ditulis ke log.
 
 `SchoolContentSeeder` (dipanggil otomatis oleh `DatabaseSeeder`) mengisi data
 asli sekolah yang dipakai landing page & CMS: identitas sekolah, hero, profil
-(visi/misi/sejarah/kartu kepala sekolah), copy semua section, tampilan, 4
-program keahlian, 24 tenaga pendidik, fasilitas (utama + pendukung), galeri,
-ekstrakurikuler, dan video profil.
+(visi/misi/sejarah/kartu kepala sekolah), copy semua section, tampilan,
+24 tenaga pendidik, fasilitas (utama + pendukung), galeri, ekstrakurikuler, dan
+video profil.
+
+Landing page membaca data langsung dari tabel domain, bukan salinan teks:
+
+- **Jurusan** dari tabel `majors`, diisi `MajorSeeder` dengan empat program:
+  `TKJ`, `DKV`, `AKL`, dan `TSM` (Teknik Sepeda Motor).
+- **Kepala sekolah** dari tabel `teachers` melalui kolom
+  `is_principal` (partial unique index memastikan hanya satu guru). Endpoint
+  `GET /public/site` menyertakan objek `principal`; foto, nama, dan jabatan
+  selalu mengikuti Data Guru.
+- **Identitas dan tampilan** dari tabel `site_settings`. Tabel ini key-value
+  global (PK `key`, nilai JSONB) dan sengaja tidak memiliki foreign key;
+  endpoint publik yang menyusun nilainya untuk landing page.
 
 - **Aset foto** diunggah ke disk media (Supabase Storage) dari
-  `database/seed-assets/` — URL tersimpan di kolom `*_url` database. Berkas
+  `database/seed-assets/` - URL tersimpan di kolom `*_url` database. Berkas
   tidak ada → seeder tetap jalan tanpa foto (aman untuk seed ulang di server).
-- **Idempotent**: `updateOrCreate` berdasarkan kunci unik (kode jurusan, nama
-  guru, judul galeri/fasilitas/eskul), aman dijalankan berulang. Placeholder
+- **Idempotent**: `firstOrNew`/`updateOrCreate` berdasarkan kunci unik (kode
+  jurusan, nama guru, judul galeri/fasilitas/eskul), aman dijalankan berulang. Placeholder
   lama ("Guru 1", "Laboratorium Komputer", "Kegiatan Sekolah", "Profil SMKM 8
   Medan") otomatis dihapus.
 - **Akun guru**: `TeacherAccountSeeder` membuat akun login untuk seluruh
@@ -130,8 +142,19 @@ Jalankan:
 
 ```bash
 php artisan db:seed                    # semua (konten + akun + demo di dev)
-php artisan db:seed --class=SchoolContentSeeder   # hanya konten sekolah
+php artisan db:seed --class=SchoolContentSeeder   # konten sekolah
+php artisan db:seed --class=MajorSeeder          # hanya empat jurusan landing
 ```
+
+Di server, jalankan `php artisan migrate --force` lebih dulu agar kolom
+`teachers.is_principal` dan penggantian kode TBSM -> TSM tersedia sebelum
+seeder atau landing page membaca data.
+
+Setelah deploy backend, pastikan `GET /api/v1/admin/subjects` mengembalikan
+array `classes` pada setiap mapel. Kalau field itu tidak ada, service masih
+menjalankan kode lama dan pemetaan kelas tidak akan tersimpan. Deploy branch
+`deploy` yang memuat fitur `class_subjects`, jalankan migrasi, lalu restart
+service agar opcache ikut bersih.
 
 ## Endpoint
 
@@ -141,7 +164,9 @@ siap impor untuk Postman tersedia di
 Dokumen analisis Web ada di `docs/analysis/01-feature-inventory.md` sampai
 `09-frontend-migration-map.md`. Panduan mobile ada di
 [`docs/MOBILE_HANDOFF.md`](docs/MOBILE_HANDOFF.md), dan spesifikasi OpenAPI
-lengkap ada di [`docs/openapi.yaml`](docs/openapi.yaml).
+lengkap ada di [`docs/openapi.yaml`](docs/openapi.yaml). Diagram ERD ada di
+[`docs/ERD-smkm8medan.drawio`](docs/ERD-smkm8medan.drawio); narasi presentasi
+singkatnya ada di [`docs/ERD-presenter.md`](docs/ERD-presenter.md).
 
 ## Struktur utama
 

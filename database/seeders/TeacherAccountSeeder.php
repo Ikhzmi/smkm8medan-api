@@ -29,7 +29,7 @@ class TeacherAccountSeeder extends Seeder
                     return;
                 }
 
-                $base = $teacher->jabatan === 'Kepala Sekolah'
+                $base = $teacher->is_principal || $teacher->jabatan === 'Kepala Sekolah'
                     ? 'kepsek'
                     : Str::slug(Str::before($teacher->nama, ','), '-');
                 $username = $this->uniqueUsername($base !== '' ? $base : 'guru');
@@ -51,7 +51,7 @@ class TeacherAccountSeeder extends Seeder
                 $teacher->forceFill(['user_id' => $user->getKey()])->save();
                 $created++;
 
-                $this->command?->line("  {$username} — {$teacher->nama}");
+                $this->command?->line("  {$username} - {$teacher->nama}");
             });
 
         $this->command?->info("  {$created} akun guru dibuat (kata sandi awal: password).");

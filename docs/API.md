@@ -41,6 +41,13 @@ Identifier siswa dapat berupa NISN; guru/admin dapat memakai username/email.
 
 `GET /public/site`, `/public/majors`, `/public/teachers`,
 `/public/facilities`, `/public/eskul`, `/public/gallery`, `/public/videos`.
+
+`GET /public/site` menyertakan objek `principal` yang dibaca dari
+`teachers.is_principal`. `GET /public/teachers?principal=1` mengembalikan
+hanya guru yang ditandai sebagai kepala sekolah. Data jurusan landing page
+berasal langsung dari tabel `majors`. `site_settings` adalah tabel key-value
+global tanpa foreign key; nilainya dibaca sebagai konfigurasi identitas dan
+tampilan publik.
 Form publik yang rate-limited: `POST /public/ppdb`,
 `POST /public/suggestions`, `POST /public/visits`.
 

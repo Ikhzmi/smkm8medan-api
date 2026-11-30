@@ -47,6 +47,11 @@ class TeacherController extends Controller
 
         $teacher = DB::transaction(function () use (&$initialPassword, $data, $createAccount): Teacher {
             $userId = null;
+            $profile = $this->profileData($data);
+
+            if (! empty($profile['is_principal'])) {
+                $this->demoteOtherPrincipals();
+            }
 
             if ($createAccount) {
                 $username = $this->resolveUsername($data['username'] ?? null, $data['nama']);
@@ -63,7 +68,7 @@ class TeacherController extends Controller
 
             return Teacher::query()->create([
                 'user_id' => $userId,
-                ...$this->profileData($data),
+                ...$profile,
             ]);
         });
 
@@ -89,6 +94,12 @@ class TeacherController extends Controller
         }
 
         DB::transaction(function () use (&$initialPassword, $data, $createAccount, $teacher): void {
+            $profile = $this->profileData($data);
+
+            if (! empty($profile['is_principal'])) {
+                $this->demoteOtherPrincipals($teacher);
+            }
+
             if ($createAccount) {
                 $username = $this->resolveUsername($data['username'] ?? null, $data['nama']);
                 $initialPassword = $data['password'] ?? Str::password(12);
@@ -104,7 +115,7 @@ class TeacherController extends Controller
                 $teacher->user_id = $user->getKey();
             }
 
-            $teacher->fill($this->profileData($data));
+            $teacher->fill($profile);
             $teacher->save();
         });
 
@@ -200,10 +211,24 @@ class TeacherController extends Controller
             ->all();
     }
 
+    private function demoteOtherPrincipals(?Teacher $except = null): void
+    {
+        Teacher::query()
+            ->where('is_principal', true)
+            ->when($except, fn (Builder $query) => $query->where('id', '!=', $except->getKey()))
+            ->update(['is_principal' => false]);
+    }
+
     /** @param array<string,mixed> $data @return array<string,mixed> */
     private function profileData(array $data): array
     {
-        return array_intersect_key($data, array_flip(['nama', 'gelar', 'jabatan', 'department', 'email', 'jam_kerja', 'bio', 'sertifikasi', 'foto_url']));
+        $profile = array_intersect_key($data, array_flip(['nama', 'gelar', 'jabatan', 'department', 'email', 'jam_kerja', 'bio', 'sertifikasi', 'foto_url']));
+
+        if (array_key_exists('is_principal', $data)) {
+            $profile['is_principal'] = (bool) $data['is_principal'];
+        }
+
+        return $profile;
     }
 
     /**

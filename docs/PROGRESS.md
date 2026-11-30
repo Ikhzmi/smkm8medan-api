@@ -1,6 +1,6 @@
 # PROGRESS — SMKM 8 Medan API
 
-Terakhir diperbarui: 2026-11-13
+Terakhir diperbarui: 2026-11-30
 
 ## Ringkasan
 
@@ -22,6 +22,7 @@ Mobile Flutter TIDAK dibuat pada tahap ini.
 | 7 — Ujian online | done* | CBT server-side critical flow, kode, attempt, autosave, score, warning, reset, recap, dan polling event tersedia; audit final masih berjalan |
 | 8 — CMS publik & PPDB | done | Public content/forms + admin settings/PPDB/suggestions/facilities/eskul/gallery/video CRUD + image upload tersedia |
 | 9 — Analitik & penutup | done | Analytics admin, README/API/Mobile/OpenAPI lengkap, Postman, endpoint audit, test kontrak otomatis, dan smoke test HTTPS Herd tersedia |
+| 10 - Landing page relasional | done | Jurusan dari tabel majors lewat MajorSeeder (TKJ/DKV/AKL/TSM), kepala sekolah dari teachers.is_principal, ERD/OpenAPI/Postman/tests diperbarui |
 
 ## Fase 0 — Audit & Persiapan
 
@@ -97,3 +98,11 @@ Mobile Flutter TIDAK dibuat pada tahap ini.
   admin image upload-url, guru material upload-url & upload-confirm, serta siswa submission upload-url.
 - Koleksi Postman dan kontrak OpenAPI diperbarui sinkron menjadi 136 route unik (138 request Postman).
 - Test suite berkembang menjadi 26 lulus, 865 assertions.
+- Landing page memakai relasi database: empat jurusan dari tabel `majors`
+  (`MajorSeeder`) dan kepala sekolah dari `teachers.is_principal` (partial
+  unique index), bukan teks bebas di `site_settings`.
+- Migrasi `2026_11_29_000000_rename_tbsm_major_to_tsm` mengganti kode lama
+  TBSM menjadi TSM; seeder juga menangani data lama secara idempotent.
+- ERD menambahkan kolom `teachers.is_principal` dan view baca-saja Landing
+  Page; OpenAPI/Postman mendokumentasikan `principal` dan `?principal=1`.
+- Test suite SQLite: 50 lulus, 1062 assertions; lint/build frontend lulus.

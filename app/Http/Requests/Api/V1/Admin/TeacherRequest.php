@@ -25,6 +25,7 @@ class TeacherRequest extends FormRequest
             'nama' => ['required', 'string', 'max:150'],
             'gelar' => ['nullable', 'string', 'max:100'],
             'jabatan' => ['nullable', 'string', 'max:100'],
+            'is_principal' => ['sometimes', 'boolean'],
             'department' => ['nullable', 'string', 'max:100'],
             'email' => ['nullable', 'email', 'max:150'],
             'jam_kerja' => ['nullable', 'string', 'max:100'],

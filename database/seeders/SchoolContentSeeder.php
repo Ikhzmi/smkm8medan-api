@@ -5,13 +5,11 @@ namespace Database\Seeders;
 use App\Models\Eskul;
 use App\Models\Facility;
 use App\Models\Gallery;
-use App\Models\Major;
 use App\Models\SiteSetting;
 use App\Models\Teacher;
 use App\Models\Video;
+use Database\Seeders\Concerns\SeedsMediaAssets;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
  * Data konten asli SMK Muhammadiyah 8 Medan (SMK MAPAN) untuk landing page & CMS.
@@ -26,13 +24,12 @@ use Illuminate\Support\Str;
  */
 class SchoolContentSeeder extends Seeder
 {
-    /** @var array<string, string> cache URL aset per file sumber dalam satu run */
-    private array $uploadedUrls = [];
+    use SeedsMediaAssets;
 
     public function run(): void
     {
         $this->seedSiteSettings();
-        $this->seedMajors();
+        $this->call(MajorSeeder::class);
         $this->seedTeachers();
         $this->seedFacilities();
         $this->seedGallery();
@@ -71,7 +68,6 @@ class SchoolContentSeeder extends Seeder
             'instagram' => 'officialsmkmapan',
             'alamat' => 'Jl. Abdul Hakim No.2, Tanjung Sari, Kec. Medan Selayang, Kota Medan, Sumatera Utara 20132',
             'jam_pelayanan' => 'Senin – Sabtu: 07.30 – 16.00 WIB',
-            'kepala_sekolah' => 'Sulastri, S.Pd.I',
             'kutipan' => 'Kegagalan adalah pelajaran, bukan akhir dari perjalananmu. Terus maju, dan kamu akan meraih kesuksesan.',
             'kutipan_penulis' => 'Keluarga Besar SMK Muhammadiyah 8 Medan',
             'logo_url' => $logoUrl,
@@ -115,7 +111,6 @@ class SchoolContentSeeder extends Seeder
                 ['year' => '1995', 'label' => 'Resmi mandiri'],
                 ['year' => '2005', 'label' => 'Gedung sendiri'],
             ],
-            'kepala_sekolah' => 'Sulastri, S.Pd.I',
             'kepsek_sambutan' => 'Selamat datang di SMK Muhammadiyah 8 Medan, SMK Pusat Keunggulan.',
             'kepsek_pesan' => [
                 'Sebagai Kepala Sekolah, saya dengan bangga menyambut para siswa, orang tua, dan seluruh staf. Kami berkomitmen memberikan pendidikan berkualitas tinggi yang mempersiapkan siswa untuk masa depan akademis sekaligus membentuk karakter dan nilai-nilai luhur.',
@@ -212,164 +207,6 @@ class SchoolContentSeeder extends Seeder
     }
 
     // ------------------------------------------------------------------
-    // Program keahlian
-    // ------------------------------------------------------------------
-
-    private function seedMajors(): void
-    {
-        $majors = [
-            [
-                'kode' => 'TKJ',
-                'nama' => 'Teknik Komputer dan Jaringan',
-                'tagline' => 'Spesialis Cloud, Infrastruktur Jaringan & Cyber Security',
-                'deskripsi' => 'Membekali siswa dengan keahlian perakitan komputer, manajemen server cloud, konfigurasi router Mikrotik & Cisco, fiber optic, serta administrasi sistem operasi jaringan modern.',
-                'biaya_pendaftaran' => 825000,
-                'spp_bulanan' => 275000,
-                'warna' => '#0284C7',
-                'warna_soft' => '#E0F2FE',
-                'ikon' => 'network',
-                'foto' => 'images/tkj.png',
-                'kurikulum' => [
-                    'Administrasi Infrastruktur Jaringan (AIJ)',
-                    'Administrasi Server Jaringan (ASJ)',
-                    'Teknologi Jaringan Berbasis Luas (WAN & Fiber Optic)',
-                    'Perakitan Komputer & Maintenance Hardware',
-                    'Sistem Keamanan Jaringan & Cloud Computing',
-                    'MikroTik Certified Network Associate (MTCNA)',
-                ],
-                'fasilitas' => [
-                    'Laboratorium Cisco Networking Academy',
-                    'MikroTik Training Center & Routerboard Rack',
-                    'Server Data Center Mandiri ber-AC',
-                    'Fiber Optic Fusion Splicer Toolset',
-                    'High-Speed Gigabit LAN & IoT Sandbox',
-                ],
-                'karir' => [
-                    'Network Administrator',
-                    'Cloud Infrastructure Specialist',
-                    'IT Support & Systems Engineer',
-                    'Cybersecurity Junior Analyst',
-                    'Fiber Optic Technician',
-                ],
-                'sertifikasi' => ['Cisco CCNA Introduction', 'MikroTik MTCNA', 'BNSP Klaster Jaringan Komputer'],
-            ],
-            [
-                'kode' => 'DKV',
-                'nama' => 'Desain Komunikasi Visual',
-                'tagline' => 'Pencipta Karya Animasi 3D, Motion Graphic & Creative Branding',
-                'deskripsi' => 'Mengembangkan potensi visual siswa dalam pembuatan animasi motion graphics, branding visual perusahaan, video editing profesional, fotografi studio, serta UI/UX interface digital.',
-                'biaya_pendaftaran' => 825000,
-                'spp_bulanan' => 300000,
-                'warna' => '#FF6B00',
-                'warna_soft' => '#FFF7ED',
-                'ikon' => 'palette',
-                'foto' => 'images/dkv.png',
-                'kurikulum' => [
-                    'Motion Graphics & 3D Modeling (Blender & After Effects)',
-                    'Desain Grafis Vektor & Ilustrasi Digital (Illustrator)',
-                    'Videografi, Sinematografi & Editing Audio-Visual',
-                    'Fotografi Studio & Lighting Commercial',
-                    'Digital Marketing & Creative Content Strategy',
-                    'UI/UX Design & Prototyping Web/Mobile',
-                ],
-                'fasilitas' => [
-                    'Creative Lab Workstation iMac & Core-i7',
-                    'Soundproof Green Screen & Podcast Studio',
-                    'Wacom & Huion Drawing Tablets',
-                    'DSLR & Mirrorless 4K Cinema Camera Kits',
-                    'Continuous Softbox & Strobe Lighting Sets',
-                ],
-                'karir' => [
-                    'Motion Graphic Animator',
-                    'Creative Director / Art Director',
-                    'UI/UX Interface Designer',
-                    'Professional Video Editor & Colorist',
-                    'Commercial Photographer & Brand Strategist',
-                ],
-                'sertifikasi' => ['Adobe Certified Associate (Illustrator & Premiere)', 'BNSP Pembuatan Desain Grafis'],
-            ],
-            [
-                'kode' => 'AKL',
-                'nama' => 'Akuntansi & Keuangan Lembaga',
-                'tagline' => 'Ahli Pembukuan Modern, Perpajakan & Perbankan Syariah Digital',
-                'deskripsi' => 'Mempersiapkan tenaga akuntan muda yang cakap dalam pembukuan dagang & manufaktur, otomasi akuntansi komputer (MYOB/Accurate), laporan keuangan pemerintah, dan operasional perbankan syariah.',
-                'biaya_pendaftaran' => 825000,
-                'spp_bulanan' => 275000,
-                'warna' => '#059669',
-                'warna_soft' => '#ECFDF5',
-                'ikon' => 'calculator',
-                'foto' => 'images/akuntansi.png',
-                'kurikulum' => [
-                    'Komputer Akuntansi (MYOB Premier & Accurate Accounting)',
-                    'Akuntansi Perusahaan Jasa, Dagang & Manufaktur',
-                    'Akuntansi Lembaga / Instansi Pemerintah',
-                    'Praktikum Perpajakan (e-SPT & PPh / PPN)',
-                    'Administrasi Perbankan Syariah & Lembaga Keuangan Mikro',
-                    'Manajemen Kas Kecil & Spreadsheet Finansial Lanjut',
-                ],
-                'fasilitas' => [
-                    'Laboratorium Mini Bank Syariah Mapan',
-                    'Tax Center Terpadu & Simulasi DJP Online',
-                    'Ruang Komputer Akuntansi Terlisensi MYOB',
-                    'Mesin Kasir POS & Penghitung Uang Otomatis',
-                    'Sistem Pembukuan Cloud Terintegrasi',
-                ],
-                'karir' => [
-                    'Staff Akuntan Publik / Junior Auditor',
-                    'Customer Service & Teller Perbankan',
-                    'Tax Compliance Specialist',
-                    'Financial Budgeting Officer',
-                    'Wirausahawan Mandiri Finansial',
-                ],
-                'sertifikasi' => ['Sertifikasi Kompetensi BNSP Teknisi Akuntansi Yunior', 'Certified MYOB Professional'],
-            ],
-            [
-                'kode' => 'TBSM',
-                'nama' => 'Teknik Sepeda Motor',
-                'tagline' => 'Teknisi Profesional Roda Dua, Injeksi Modern & Bengkel Resmi',
-                'deskripsi' => 'Program keahlian teknik mekanik sepeda motor berstandar bengkel ATPM resmi. Mempelajari sistem kelistrikan injeksi EFI, overhaul mesin, sistem rem ABS, dan manajemen wirausaha bengkel modern.',
-                'biaya_pendaftaran' => 825000,
-                'spp_bulanan' => 275000,
-                'warna' => '#DC2626',
-                'warna_soft' => '#FEE2E2',
-                'ikon' => 'wrench',
-                'foto' => 'images/tsm.png',
-                'kurikulum' => [
-                    'Pemeliharaan Mesin Sepeda Motor (PMSM)',
-                    'Pemeliharaan Sasis & Sistem Suspensi (PKS)',
-                    'Pemeliharaan Kelistrikan & Sensor Injeksi EFI',
-                    'Diagnosis Kerusakan Komputerisasi (OBD Scanner)',
-                    'Manajemen Pengelolaan Bengkel & Sparepart',
-                ],
-                'fasilitas' => [
-                    'Bengkel Praktik TBSM Standar ATPM',
-                    'Unit Sepeda Motor Uji Praktik Injeksi Terbaru',
-                    'Hydraulic Bike Lift & Diagnostic Scanner',
-                    'Toolbox Mekanik Lengkap Berstandar Industri',
-                ],
-                'karir' => [
-                    'Teknisi Bengkel Resmi ATPM',
-                    'Service Advisor Sepeda Motor',
-                    'Owner & Wirausaha Bengkel Mandiri',
-                    'Quality Control Mekanik Perakitan',
-                ],
-                'sertifikasi' => ['BNSP Teknisi Sepeda Motor', 'Sertifikasi Uji Emisi & EFI'],
-            ],
-        ];
-
-        foreach ($majors as $data) {
-            $foto = $data['foto'];
-            unset($data['foto']);
-
-            $major = Major::query()->firstOrNew(['kode' => $data['kode']]);
-            $uploaded = $this->seedAsset($foto, 'branding/jurusan');
-            $major->fill($data + ['is_active' => true]);
-            $major->foto_url = $uploaded ?? $major->foto_url;
-            $major->save();
-        }
-    }
-
-    // ------------------------------------------------------------------
     // Tenaga pendidik
     // ------------------------------------------------------------------
 
@@ -404,7 +241,7 @@ class SchoolContentSeeder extends Seeder
     private function seedTeachers(): void
     {
         $guru = [
-            ['nama' => 'Sulastri, S.Pd.I', 'jabatan' => 'Kepala Sekolah', 'department' => 'Pimpinan Sekolah', 'bio' => 'Memimpin SMK Muhammadiyah 8 Medan menuju predikat SMK Pusat Keunggulan dengan fokus kurikulum berbasis industri 4.0, penguatan karakter Al-Islam, dan kemandirian vokasi siswa.', 'jam_kerja' => 'Senin – Jumat (07.30 – 16.00 WIB)', 'sertifikasi' => ['Kepala Sekolah Penggerak', 'Penyusun Kurikulum Merdeka Vokasi', 'Pelatih Pembelajaran Aktif']],
+            ['nama' => 'Sulastri, S.Pd.I', 'jabatan' => 'Kepala Sekolah', 'is_principal' => true, 'department' => 'Pimpinan Sekolah', 'bio' => 'Memimpin SMK Muhammadiyah 8 Medan menuju predikat SMK Pusat Keunggulan dengan fokus kurikulum berbasis industri 4.0, penguatan karakter Al-Islam, dan kemandirian vokasi siswa.', 'jam_kerja' => 'Senin – Jumat (07.30 – 16.00 WIB)', 'sertifikasi' => ['Kepala Sekolah Penggerak', 'Penyusun Kurikulum Merdeka Vokasi', 'Pelatih Pembelajaran Aktif']],
             ['nama' => 'Luliadi, M.Pd', 'jabatan' => 'Wakil Kepala Sekolah & Pengajar Senior', 'department' => 'Pimpinan Sekolah', 'bio' => 'Mendampingi tata kelola dan pengembangan akademik sekolah menuju standar keunggulan vokasi nasional.', 'jam_kerja' => 'Senin – Jumat (07.30 – 16.00 WIB)', 'sertifikasi' => ['Asesor Pendidikan Vokasi', 'Magister Pendidikan', 'Pendidik Profesional']],
             ['nama' => 'Ahmad Antoni, A.Md', 'jabatan' => 'Wakil Kepala Bidang Kesiswaan', 'department' => 'Kesiswaan & Ekstrakurikuler', 'bio' => 'Membimbing kedisiplinan, organisasi IPM, ekstrakurikuler Tapak Suci, seni musik, dan pembentukan karakter kepemimpinan siswa.', 'jam_kerja' => 'Senin – Jumat (07.30 – 16.00 WIB)', 'sertifikasi' => ['Pembina IPM & Kedisiplinan', 'Instruktur Karakter Vokasi']],
             ['nama' => 'Muhammad Fitra Aldy, A.Md', 'jabatan' => 'Guru Produktif TKJ', 'department' => 'Teknik Komputer & Jaringan', 'bio' => 'Instruktur perakitan server, routing MikroTik, konfigurasi jaringan fiber optic, dan keamanan data center mandiri.', 'jam_kerja' => 'Senin – Kamis (08.00 – 15.00 WIB)', 'sertifikasi' => ['MikroTik MTCNA', 'Cisco Certified', 'Spesialis Cloud Network']],
@@ -414,8 +251,8 @@ class SchoolContentSeeder extends Seeder
             ['nama' => 'Rafika Sari, S.Kom', 'jabatan' => 'Guru Produktif TKJ', 'department' => 'Teknik Komputer & Jaringan', 'bio' => 'Mengembangkan modul praktikum hardware komputer, sistem operasi jaringan, dan troubleshooting perangkat jaringan.', 'jam_kerja' => 'Senin – Kamis (08.00 – 15.00 WIB)', 'sertifikasi' => ['IT Support Specialist', 'Instruktur Cisco IT Essentials']],
             ['nama' => 'Tengku Ahmad Faisal, S.I.Kom', 'jabatan' => 'Guru Produktif DKV', 'department' => 'Desain Komunikasi Visual', 'bio' => 'Mengajar teknik videografi, sinematografi, podcasting, serta tata artistik pameran karya siswa DKV.', 'jam_kerja' => 'Selasa – Sabtu (08.00 – 15.00 WIB)', 'sertifikasi' => ['Digital Content Producer', 'Broadcasting & Audio Visual']],
             ['nama' => 'Syaifah, SE, S.Pd', 'jabatan' => 'Guru Produk Kreatif & Kewirausahaan', 'department' => 'Akuntansi & Bisnis', 'bio' => 'Membimbing siswa merintis ide bisnis kreatif, penyusunan proposal usaha, serta penjualan produk karya jurusan ke pasar nyata.', 'jam_kerja' => 'Senin – Kamis (08.00 – 14.30 WIB)', 'sertifikasi' => ['Pendamping UMKM Vokasi', 'Praktisi Manajemen Bisnis']],
-            ['nama' => 'Novriza, S.Pd', 'jabatan' => 'Guru Produktif TBSM', 'department' => 'Teknik Sepeda Motor', 'bio' => 'Ahli permesinan motor injeksi EFI, trouble shooting elektrikal motor, dan pembina uji kompetensi kejuruan TBSM.', 'jam_kerja' => 'Senin – Jumat (07.30 – 15.30 WIB)', 'sertifikasi' => ['Instruktur Bengkel Injeksi', 'BNSP Otomotif Roda Dua']],
-            ['nama' => 'Jaka Mulia Ramadhan, ST', 'jabatan' => 'Guru Produktif TBSM', 'department' => 'Teknik Sepeda Motor', 'bio' => 'Mengajar mekanisme katup, overhaul engine, dan teknologi motor matic generasi terbaru dengan standar industri ATPM.', 'jam_kerja' => 'Senin – Kamis (08.00 – 15.00 WIB)', 'sertifikasi' => ['Sarjana Teknik Mesin', 'Spesialis Sasis & Transmisi Otomatis']],
+            ['nama' => 'Novriza, S.Pd', 'jabatan' => 'Guru Produktif TSM', 'department' => 'Teknik Sepeda Motor', 'bio' => 'Ahli permesinan motor injeksi EFI, trouble shooting elektrikal motor, dan pembina uji kompetensi kejuruan TSM.', 'jam_kerja' => 'Senin – Jumat (07.30 – 15.30 WIB)', 'sertifikasi' => ['Instruktur Bengkel Injeksi', 'BNSP Otomotif Roda Dua']],
+            ['nama' => 'Jaka Mulia Ramadhan, ST', 'jabatan' => 'Guru Produktif TSM', 'department' => 'Teknik Sepeda Motor', 'bio' => 'Mengajar mekanisme katup, overhaul engine, dan teknologi motor matic generasi terbaru dengan standar industri ATPM.', 'jam_kerja' => 'Senin – Kamis (08.00 – 15.00 WIB)', 'sertifikasi' => ['Sarjana Teknik Mesin', 'Spesialis Sasis & Transmisi Otomatis']],
             ['nama' => 'Nana Sholehayati Pohan, S.Pd', 'jabatan' => 'Guru Bahasa Inggris Kejuruan', 'department' => 'Bahasa & Literasi Global', 'bio' => 'Mempersiapkan siswa vokasi agar mampu berkomunikasi teknis dalam Bahasa Inggris untuk wawancara kerja dan industri global.', 'jam_kerja' => 'Senin – Kamis (08.00 – 15.00 WIB)', 'sertifikasi' => ['TOEFL Certified', 'Communicative English Trainer']],
             ['nama' => 'Nur Imayanti, S.Pd', 'jabatan' => 'Guru Matematika Terapan', 'department' => 'Sains & Matematika', 'bio' => 'Membantu siswa memahami penerapan matematika logika dalam perhitungan akuntansi, networking, dan grafika komputer.', 'jam_kerja' => 'Senin – Jumat (08.00 – 15.00 WIB)', 'sertifikasi' => ['Pembina Olimpiade Matematika', 'Instruktur Logika Algoritma']],
             ['nama' => 'Andi Syahputra, M.Kom.I', 'jabatan' => "Guru Al-Qur'an & PAI", 'department' => 'Pendidikan Agama Islam', 'bio' => 'Membina nilai moral, akhlakul karimah, keteladanan ibadah, dan kajian Islam praktis bagi generasi muda vokasi.', 'jam_kerja' => 'Senin – Kamis (07.30 – 14.00 WIB)', 'sertifikasi' => ["Hafiz Al-Qur'an", 'Magister Komunikasi Islam']],
@@ -429,6 +266,13 @@ class SchoolContentSeeder extends Seeder
             ['nama' => 'Purwanti, S.Pd', 'jabatan' => 'Guru Piket & Bimbingan Konseling', 'department' => 'Layanan Siswa & Konseling', 'bio' => 'Mendampingi siswa dalam mengatasi kendala belajar, penjurusan minat bakat, dan konseling pengembangan pribadi.', 'jam_kerja' => 'Senin – Sabtu (07.30 – 15.00 WIB)', 'sertifikasi' => ['Konselor Pendidikan Remaja', 'Pengelola Disiplin Siswa']],
             ['nama' => "Nur Asni Bate'e, SE", 'jabatan' => 'Kepala Tata Usaha & Administrasi', 'department' => 'Tata Usaha & Keuangan', 'bio' => 'Melayani administrasi siswa, surat keterangan, kartu pelajar RFID, dan koordinasi penerimaan peserta didik baru (PPDB).', 'jam_kerja' => 'Senin – Sabtu (07.30 – 16.00 WIB)', 'sertifikasi' => ['Manajemen Arsip Digital', 'Administrasi Pendidikan']],
         ];
+
+        // Pastikan hanya kepala sekolah yang ditetapkan seeder ini yang
+        // memegang penanda is_principal (partial unique index di database).
+        Teacher::query()
+            ->where('is_principal', true)
+            ->where('nama', '!=', 'Sulastri, S.Pd.I')
+            ->update(['is_principal' => false]);
 
         foreach ($guru as $data) {
             $teacher = Teacher::query()->firstOrNew(['nama' => $data['nama']]);
@@ -455,7 +299,7 @@ class SchoolContentSeeder extends Seeder
         // Fasilitas pendukung: kategori 'pendukung', badge berisi nama ikon
         // yang dikenali landing page (wrench, palette, library, building).
         $pendukung = [
-            ['judul' => 'Lab Otomotif & Bengkel TBSM', 'kategori' => 'pendukung', 'badge' => 'wrench', 'deskripsi' => 'Bengkel praktik siswa TBSM berstandar industri.', 'sort_order' => 10],
+            ['judul' => 'Lab Otomotif & Bengkel TSM', 'kategori' => 'pendukung', 'badge' => 'wrench', 'deskripsi' => 'Bengkel praktik siswa TSM berstandar industri.', 'sort_order' => 10],
             ['judul' => 'Studio DKV', 'kategori' => 'pendukung', 'badge' => 'palette', 'deskripsi' => 'Studio kreatif untuk produksi desain, foto, dan video siswa DKV.', 'sort_order' => 11],
             ['judul' => 'Perpustakaan Digital', 'kategori' => 'pendukung', 'badge' => 'library', 'deskripsi' => 'Koleksi digital dan ruang baca untuk mendukung literasi siswa.', 'sort_order' => 12],
         ];
@@ -564,75 +408,5 @@ class SchoolContentSeeder extends Seeder
         Facility::query()->where('judul', 'Laboratorium Komputer')->delete();
         Gallery::query()->where('judul', 'Kegiatan Sekolah')->delete();
         Video::query()->where('judul', 'Profil SMKM 8 Medan')->delete();
-    }
-
-    // ------------------------------------------------------------------
-    // Upload aset seed ke Supabase Storage
-    // ------------------------------------------------------------------
-
-    /**
-     * Unggah berkas dari database/seed-assets ke disk media (Supabase) dan
-     * kembalikan URL publiknya. Mengembalikan null bila berkas tidak ada atau
-     * unggahan gagal — konten teks tetap ter-seed tanpa foto.
-     */
-    private function seedAsset(string $relative, string $folder): ?string
-    {
-        if (array_key_exists($relative, $this->uploadedUrls)) {
-            return $this->uploadedUrls[$relative];
-        }
-
-        $file = database_path('seed-assets/'.ltrim($relative, '/'));
-        if (! is_file($file)) {
-            $this->command?->warn("  [aset] Lewati {$relative}: berkas tidak ditemukan.");
-
-            return $this->uploadedUrls[$relative] = null;
-        }
-
-        $content = file_get_contents($file);
-        if ($content === false) {
-            return $this->uploadedUrls[$relative] = null;
-        }
-
-        $diskName = (string) config('filesystems.media_disk', 'public');
-        $disk = Storage::disk($diskName);
-        $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
-        $path = trim($folder, '/').'/'.Str::uuid()->toString().'.'.$extension;
-
-        $stored = false;
-        $lastError = null;
-        for ($attempt = 1; $attempt <= 3; $attempt++) {
-            try {
-                $stored = $disk->put($path, $content);
-            } catch (\Throwable $exception) {
-                $stored = false;
-                $lastError = $exception->getMessage();
-            }
-
-            if ($stored) {
-                break;
-            }
-
-            if ($attempt < 3) {
-                usleep(250000);
-            }
-        }
-
-        if (! $stored) {
-            $detail = $lastError ? " ({$lastError})" : '';
-            $this->command?->warn("  [aset] Gagal unggah {$relative} ke disk {$diskName}{$detail}.");
-
-            return $this->uploadedUrls[$relative] = null;
-        }
-
-        $url = $disk->url($path);
-        // URL harus memuat path berkas; bila tidak (mis. konfigurasi disk
-        // bermasalah), jangan simpan URL rusak.
-        if (! $url || ! str_contains($url, $path)) {
-            $this->command?->warn("  [aset] URL tidak valid untuk {$relative}.");
-
-            return $this->uploadedUrls[$relative] = null;
-        }
-
-        return $this->uploadedUrls[$relative] = $url;
     }
 }

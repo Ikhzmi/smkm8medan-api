@@ -12,6 +12,7 @@ test('seeder akun guru membuat akun kepsek dan guru tanpa akun', function () {
     $principal = Teacher::query()->create([
         'nama' => 'Sulastri, S.Pd.I',
         'jabatan' => 'Kepala Sekolah',
+        'is_principal' => true,
         'is_active' => true,
     ]);
     $teacher = Teacher::query()->create([
