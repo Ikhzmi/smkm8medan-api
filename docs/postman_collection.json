@@ -1,21 +1,24 @@
 {
     "info": {
         "name": "SMKM 8 Medan API v1",
-        "description": "SMKM 8 Medan API v1: 144 request Postman untuk endpoint routes/api.php (termasuk tiga variasi login dan presigned direct upload). Default base_url adalah HTTPS development (.test); untuk produksi gunakan production_base_url (Railway). Isi token dan kredensial uji lewat Postman Variables; jangan commit rahasia. Request yang mengubah data hanya untuk staging/fixture berizin.",
+        "description": "Koleksi API SMKM 8 Medan v1. Base URL default produksi. Jalankan Login admin, Login guru, atau Login siswa terlebih dahulu; token tersimpan otomatis ke variabel admin_token, guru_token, atau siswa_token. Setiap request terlindungi memakai header Authorization eksplisit agar mudah diperiksa di tab Headers.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "variable": [
         {
             "key": "base_url",
-            "value": "https://smkm8medan-api.test/api/v1"
+            "value": "https://smkm8medan-api-production.up.railway.app/api/v1",
+            "type": "string"
         },
         {
             "key": "local_base_url",
-            "value": "https://smkm8medan-api.test/api/v1"
+            "value": "http://smkm8medan-api.test/api/v1",
+            "type": "string"
         },
         {
             "key": "production_base_url",
-            "value": "https://smkm8medan-api-production.up.railway.app/api/v1"
+            "value": "https://smkm8medan-api-production.up.railway.app/api/v1",
+            "type": "string"
         },
         {
             "key": "admin_token",
@@ -43,15 +46,18 @@
         },
         {
             "key": "student_nisn",
-            "value": ""
+            "value": "2026000001",
+            "type": "string"
         },
         {
             "key": "dev_password",
-            "value": ""
+            "value": "password",
+            "type": "string"
         },
         {
             "key": "device_id",
-            "value": "postman-device"
+            "value": "postman-device",
+            "type": "string"
         },
         {
             "key": "user_id",
@@ -163,14 +169,7 @@
         }
     ],
     "auth": {
-        "type": "bearer",
-        "bearer": [
-            {
-                "key": "token",
-                "value": "{{token}}",
-                "type": "string"
-            }
-        ]
+        "type": "noauth"
     },
     "item": [
         {
@@ -186,10 +185,16 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": "{{base_url}}/ping"
+                        "url": "{{base_url}}/ping",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 }
-            ]
+            ],
+            "auth": {
+                "type": "noauth"
+            }
         },
         {
             "name": "Auth",
@@ -219,23 +224,29 @@
                             }
                         },
                         "description": "Token admin disimpan otomatis ke variable admin_token dan token.",
-                        "event": [
-                            {
-                                "listen": "test",
-                                "script": {
-                                    "type": "text/javascript",
-                                    "exec": [
-                                        "const body = pm.response.json();",
-                                        "pm.test('Login berhasil', () => pm.response.to.have.status(200));",
-                                        "if (body.data && body.data.token) {",
-                                        "    pm.collectionVariables.set('admin_token', body.data.token);",
-                                        "    pm.collectionVariables.set('token', body.data.token);",
-                                        "}"
-                                    ]
-                                }
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "pm.test('Login admin berhasil', () => pm.response.to.have.status(200));",
+                                    "if (body && body.data && body.data.token) {",
+                                    "  pm.collectionVariables.set('admin_token', body.data.token);",
+                                    "  pm.collectionVariables.set('token', body.data.token);",
+                                    "  if (body.data.user && body.data.user.id) {",
+                                    "    pm.collectionVariables.set('user_id', body.data.user.id);",
+                                    "  }",
+                                    "}"
+                                ]
                             }
-                        ]
-                    }
+                        }
+                    ]
                 },
                 {
                     "name": "Login guru",
@@ -262,23 +273,32 @@
                             }
                         },
                         "description": "Token guru disimpan otomatis ke variable guru_token dan token.",
-                        "event": [
-                            {
-                                "listen": "test",
-                                "script": {
-                                    "type": "text/javascript",
-                                    "exec": [
-                                        "const body = pm.response.json();",
-                                        "pm.test('Login berhasil', () => pm.response.to.have.status(200));",
-                                        "if (body.data && body.data.token) {",
-                                        "    pm.collectionVariables.set('guru_token', body.data.token);",
-                                        "    pm.collectionVariables.set('token', body.data.token);",
-                                        "}"
-                                    ]
-                                }
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "pm.test('Login guru berhasil', () => pm.response.to.have.status(200));",
+                                    "if (body && body.data && body.data.token) {",
+                                    "  pm.collectionVariables.set('guru_token', body.data.token);",
+                                    "  pm.collectionVariables.set('token', body.data.token);",
+                                    "  if (body.data.user && body.data.user.id) {",
+                                    "    pm.collectionVariables.set('user_id', body.data.user.id);",
+                                    "  }",
+                                    "  if (body.data.user && body.data.user.teacher_id) {",
+                                    "    pm.collectionVariables.set('teacher_id', body.data.user.teacher_id);",
+                                    "  }",
+                                    "}"
+                                ]
                             }
-                        ]
-                    }
+                        }
+                    ]
                 },
                 {
                     "name": "Login siswa",
@@ -305,23 +325,32 @@
                             }
                         },
                         "description": "Siswa login memakai NISN. Token disimpan otomatis ke variable siswa_token dan token.",
-                        "event": [
-                            {
-                                "listen": "test",
-                                "script": {
-                                    "type": "text/javascript",
-                                    "exec": [
-                                        "const body = pm.response.json();",
-                                        "pm.test('Login berhasil', () => pm.response.to.have.status(200));",
-                                        "if (body.data && body.data.token) {",
-                                        "    pm.collectionVariables.set('siswa_token', body.data.token);",
-                                        "    pm.collectionVariables.set('token', body.data.token);",
-                                        "}"
-                                    ]
-                                }
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "pm.test('Login siswa berhasil', () => pm.response.to.have.status(200));",
+                                    "if (body && body.data && body.data.token) {",
+                                    "  pm.collectionVariables.set('siswa_token', body.data.token);",
+                                    "  pm.collectionVariables.set('token', body.data.token);",
+                                    "  if (body.data.user && body.data.user.id) {",
+                                    "    pm.collectionVariables.set('user_id', body.data.user.id);",
+                                    "  }",
+                                    "  if (body.data.user && body.data.user.student_id) {",
+                                    "    pm.collectionVariables.set('student_id', body.data.user.student_id);",
+                                    "  }",
+                                    "}"
+                                ]
                             }
-                        ]
-                    }
+                        }
+                    ]
                 },
                 {
                     "name": "Logout",
@@ -331,9 +360,18 @@
                             {
                                 "key": "Accept",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text",
+                                "description": "Token diisi otomatis oleh request Login."
                             }
                         ],
-                        "url": "{{base_url}}/auth/logout"
+                        "url": "{{base_url}}/auth/logout",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -344,9 +382,18 @@
                             {
                                 "key": "Accept",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text",
+                                "description": "Token diisi otomatis oleh request Login."
                             }
                         ],
-                        "url": "{{base_url}}/auth/me"
+                        "url": "{{base_url}}/auth/me",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -361,6 +408,12 @@
                             {
                                 "key": "Content-Type",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text",
+                                "description": "Token diisi otomatis oleh request Login."
                             }
                         ],
                         "url": "{{base_url}}/auth/profile",
@@ -372,6 +425,9 @@
                                     "language": "json"
                                 }
                             }
+                        },
+                        "auth": {
+                            "type": "noauth"
                         }
                     }
                 },
@@ -387,6 +443,12 @@
                             {
                                 "key": "Content-Type",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text",
+                                "description": "Token diisi otomatis oleh request Login."
                             }
                         ],
                         "url": "{{base_url}}/auth/change-password",
@@ -399,7 +461,10 @@
                                 }
                             }
                         },
-                        "description": "Ganti password akan mencabut token lama. Sesuaikan dev_password setelah berhasil."
+                        "description": "Ganti password akan mencabut token lama. Sesuaikan dev_password setelah berhasil.",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -410,9 +475,18 @@
                             {
                                 "key": "Accept",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text",
+                                "description": "Token diisi otomatis oleh request Login."
                             }
                         ],
-                        "url": "{{base_url}}/auth/session/status?device_id={{device_id}}"
+                        "url": "{{base_url}}/auth/session/status?device_id={{device_id}}",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -427,6 +501,12 @@
                             {
                                 "key": "Content-Type",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text",
+                                "description": "Token diisi otomatis oleh request Login."
                             }
                         ],
                         "url": "{{base_url}}/auth/session/claim",
@@ -438,6 +518,9 @@
                                     "language": "json"
                                 }
                             }
+                        },
+                        "auth": {
+                            "type": "noauth"
                         }
                     }
                 },
@@ -453,6 +536,12 @@
                             {
                                 "key": "Content-Type",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text",
+                                "description": "Token diisi otomatis oleh request Login."
                             }
                         ],
                         "url": "{{base_url}}/auth/session/resume",
@@ -464,6 +553,9 @@
                                     "language": "json"
                                 }
                             }
+                        },
+                        "auth": {
+                            "type": "noauth"
                         }
                     }
                 },
@@ -479,6 +571,12 @@
                             {
                                 "key": "Content-Type",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text",
+                                "description": "Token diisi otomatis oleh request Login."
                             }
                         ],
                         "url": "{{base_url}}/auth/session/heartbeat",
@@ -490,6 +588,9 @@
                                     "language": "json"
                                 }
                             }
+                        },
+                        "auth": {
+                            "type": "noauth"
                         }
                     }
                 },
@@ -505,6 +606,12 @@
                             {
                                 "key": "Content-Type",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text",
+                                "description": "Token diisi otomatis oleh request Login."
                             }
                         ],
                         "url": "{{base_url}}/auth/session/release",
@@ -516,10 +623,16 @@
                                     "language": "json"
                                 }
                             }
+                        },
+                        "auth": {
+                            "type": "noauth"
                         }
                     }
                 }
-            ]
+            ],
+            "auth": {
+                "type": "noauth"
+            }
         },
         {
             "name": "Publik",
@@ -535,7 +648,10 @@
                             }
                         ],
                         "url": "{{base_url}}/public/site",
-                        "description": "Mengembalikan pengaturan situs dan objek principal dari tabel teachers (guru dengan is_principal = true)."
+                        "description": "Mengembalikan pengaturan situs dan objek principal dari tabel teachers (guru dengan is_principal = true).",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     },
                     "event": [
                         {
@@ -566,7 +682,10 @@
                             }
                         ],
                         "url": "{{base_url}}/public/teachers?principal=1",
-                        "description": "Hanya mengembalikan guru yang ditandai sebagai kepala sekolah."
+                        "description": "Hanya mengembalikan guru yang ditandai sebagai kepala sekolah.",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -579,7 +698,10 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": "{{base_url}}/public/majors?per_page=20"
+                        "url": "{{base_url}}/public/majors?per_page=20",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -593,7 +715,10 @@
                             }
                         ],
                         "url": "{{base_url}}/public/teachers?per_page=20",
-                        "description": "Daftar guru aktif beserta penanda is_principal."
+                        "description": "Daftar guru aktif beserta penanda is_principal.",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -606,7 +731,10 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": "{{base_url}}/public/facilities?per_page=20"
+                        "url": "{{base_url}}/public/facilities?per_page=20",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -619,7 +747,10 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": "{{base_url}}/public/eskul?per_page=20"
+                        "url": "{{base_url}}/public/eskul?per_page=20",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -632,7 +763,10 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": "{{base_url}}/public/gallery?per_page=20"
+                        "url": "{{base_url}}/public/gallery?per_page=20",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -645,7 +779,10 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": "{{base_url}}/public/videos?category=showreel&per_page=20"
+                        "url": "{{base_url}}/public/videos?category=showreel&per_page=20",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     }
                 },
                 {
@@ -671,6 +808,9 @@
                                     "language": "json"
                                 }
                             }
+                        },
+                        "auth": {
+                            "type": "noauth"
                         }
                     }
                 },
@@ -697,6 +837,9 @@
                                     "language": "json"
                                 }
                             }
+                        },
+                        "auth": {
+                            "type": "noauth"
                         }
                     }
                 },
@@ -723,10 +866,16 @@
                                     "language": "json"
                                 }
                             }
+                        },
+                        "auth": {
+                            "type": "noauth"
                         }
                     }
                 }
-            ]
+            ],
+            "auth": {
+                "type": "noauth"
+            }
         },
         {
             "name": "Admin",
@@ -742,9 +891,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/accounts?per_page=20"
+                                "url": "{{base_url}}/admin/accounts?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -759,6 +917,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/accounts",
@@ -785,7 +949,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -800,6 +967,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/accounts/{{user_id}}/role",
@@ -811,6 +984,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -826,6 +1002,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/accounts/{{user_id}}/reset-password",
@@ -837,6 +1019,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -848,21 +1033,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/accounts/{{user_id}}"
+                                "url": "{{base_url}}/admin/accounts/{{user_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -876,9 +1063,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/teachers?per_page=20"
+                                "url": "{{base_url}}/admin/teachers?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -893,6 +1089,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/teachers",
@@ -919,7 +1121,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -934,6 +1139,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/teachers/{{teacher_id}}",
@@ -946,6 +1157,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -957,9 +1171,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/teachers/{{teacher_id}}/assignments"
+                                "url": "{{base_url}}/admin/teachers/{{teacher_id}}/assignments",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -974,6 +1197,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/teachers/{{teacher_id}}/assignments",
@@ -985,6 +1214,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -996,21 +1228,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/teachers/{{teacher_id}}"
+                                "url": "{{base_url}}/admin/teachers/{{teacher_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1024,9 +1258,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/students?per_page=20"
+                                "url": "{{base_url}}/admin/students?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1041,6 +1284,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/students",
@@ -1067,7 +1316,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1082,6 +1334,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/students/{{student_id}}",
@@ -1093,6 +1351,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -1104,21 +1365,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/students/{{student_id}}"
+                                "url": "{{base_url}}/admin/students/{{student_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1132,9 +1395,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/majors?per_page=20"
+                                "url": "{{base_url}}/admin/majors?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1149,6 +1421,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/majors",
@@ -1175,7 +1453,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1190,6 +1471,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/majors/{{major_id}}",
@@ -1201,6 +1488,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -1212,21 +1502,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/majors/{{major_id}}"
+                                "url": "{{base_url}}/admin/majors/{{major_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1240,9 +1532,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/classes?per_page=20"
+                                "url": "{{base_url}}/admin/classes?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1257,6 +1558,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/classes",
@@ -1283,7 +1590,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1298,6 +1608,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/classes/{{class_id}}",
@@ -1309,6 +1625,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -1320,9 +1639,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/classes/{{class_id}}"
+                                "url": "{{base_url}}/admin/classes/{{class_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1333,21 +1661,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/classes/{{class_id}}/students?per_page=50"
+                                "url": "{{base_url}}/admin/classes/{{class_id}}/students?per_page=50",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1361,9 +1691,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/subjects?per_page=20"
+                                "url": "{{base_url}}/admin/subjects?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1378,6 +1717,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/subjects",
@@ -1404,7 +1749,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1419,6 +1767,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/subjects/{{subject_id}}",
@@ -1430,6 +1784,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -1441,21 +1798,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/subjects/{{subject_id}}"
+                                "url": "{{base_url}}/admin/subjects/{{subject_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1469,9 +1828,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/schedules?per_page=20"
+                                "url": "{{base_url}}/admin/schedules?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1486,6 +1854,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/schedules",
@@ -1512,7 +1886,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1527,6 +1904,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/schedules/{{schedule_id}}",
@@ -1538,6 +1921,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -1549,21 +1935,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/schedules/{{schedule_id}}"
+                                "url": "{{base_url}}/admin/schedules/{{schedule_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1577,21 +1965,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/attendance/summary?date_from=2026-01-01&date_to=2026-12-31&class_id={{class_id}}"
+                                "url": "{{base_url}}/admin/attendance/summary?date_from=2026-01-01&date_to=2026-12-31&class_id={{class_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1605,9 +1995,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/site-settings"
+                                "url": "{{base_url}}/admin/site-settings",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1622,6 +2021,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/site-settings/{{setting_key}}",
@@ -1633,6 +2038,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -1644,21 +2052,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/analytics?range=7"
+                                "url": "{{base_url}}/admin/analytics?range=7",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1672,9 +2082,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/ppdb?per_page=20"
+                                "url": "{{base_url}}/admin/ppdb?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1689,6 +2108,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/ppdb/{{ppdb_id}}",
@@ -1700,6 +2125,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -1711,9 +2139,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/ppdb/{{ppdb_id}}"
+                                "url": "{{base_url}}/admin/ppdb/{{ppdb_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1724,9 +2161,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/suggestions?per_page=20"
+                                "url": "{{base_url}}/admin/suggestions?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1737,21 +2183,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/suggestions/{{suggestion_id}}"
+                                "url": "{{base_url}}/admin/suggestions/{{suggestion_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1765,9 +2213,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/facilities?per_page=20"
+                                "url": "{{base_url}}/admin/facilities?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1782,6 +2239,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/facilities",
@@ -1808,7 +2271,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1823,6 +2289,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/facilities/{{facility_id}}",
@@ -1834,6 +2306,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -1845,21 +2320,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/facilities/{{facility_id}}"
+                                "url": "{{base_url}}/admin/facilities/{{facility_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1873,9 +2350,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/eskul?per_page=20"
+                                "url": "{{base_url}}/admin/eskul?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1890,6 +2376,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/eskul",
@@ -1916,7 +2408,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1931,6 +2426,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/eskul/{{eskul_id}}",
@@ -1942,6 +2443,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -1953,21 +2457,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/eskul/{{eskul_id}}"
+                                "url": "{{base_url}}/admin/eskul/{{eskul_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -1981,9 +2487,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/gallery?per_page=20"
+                                "url": "{{base_url}}/admin/gallery?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -1998,6 +2513,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/gallery",
@@ -2024,7 +2545,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2039,6 +2563,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/gallery/{{gallery_id}}",
@@ -2050,6 +2580,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -2061,21 +2594,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/gallery/{{gallery_id}}"
+                                "url": "{{base_url}}/admin/gallery/{{gallery_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -2089,9 +2624,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/videos?per_page=20"
+                                "url": "{{base_url}}/admin/videos?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2106,6 +2650,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/videos",
@@ -2132,7 +2682,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2147,6 +2700,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/videos/{{video_id}}",
@@ -2158,6 +2717,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -2169,21 +2731,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/videos/{{video_id}}"
+                                "url": "{{base_url}}/admin/videos/{{video_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -2197,6 +2761,12 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/uploads/{{upload_context}}",
@@ -2210,7 +2780,10 @@
                                         }
                                     ]
                                 },
-                                "description": "Context yang tersedia: major, hero, profile, teacher-photo, eskul, facility, gallery. Ubah variable upload_context."
+                                "description": "Context yang tersedia: major, hero, profile, teacher-photo, eskul, facility, gallery. Ubah variable upload_context.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2225,6 +2798,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/uploads/{{upload_context}}/url",
@@ -2250,19 +2829,15 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -2276,9 +2851,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/admin/attempts/{{attempt_id}}/reset"
+                                "url": "{{base_url}}/admin/attempts/{{attempt_id}}/reset",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2293,6 +2877,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/admin/attempts/{{attempt_id}}/terminate",
@@ -2304,31 +2894,20 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{admin_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 }
             ],
             "auth": {
-                "type": "bearer",
-                "bearer": [
-                    {
-                        "key": "token",
-                        "value": "{{admin_token}}",
-                        "type": "string"
-                    }
-                ]
+                "type": "noauth"
             }
         },
         {
@@ -2345,9 +2924,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/dashboard"
+                                "url": "{{base_url}}/guru/dashboard",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2358,9 +2946,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/schedules"
+                                "url": "{{base_url}}/guru/schedules",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2371,10 +2968,19 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/teaching-assignments",
-                                "description": "Kelas dan mapel yang ditetapkan admin. Form materi/tugas/ujian guru hanya boleh memakai kombinasi ini."
+                                "description": "Kelas dan mapel yang ditetapkan admin. Form materi/tugas/ujian guru hanya boleh memakai kombinasi ini.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2385,6 +2991,12 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/classes/{{class_id}}/students?per_page=100",
@@ -2402,19 +3014,15 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{guru_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -2428,9 +3036,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/materials?per_page=20"
+                                "url": "{{base_url}}/guru/materials?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2445,6 +3062,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/materials",
@@ -2471,7 +3094,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2486,6 +3112,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/materials/{{material_id}}",
@@ -2497,6 +3129,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -2508,6 +3143,12 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/materials/{{material_id}}/file",
@@ -2521,7 +3162,10 @@
                                         }
                                     ]
                                 },
-                                "description": "Unggah berkas PDF maksimal 25 MB."
+                                "description": "Unggah berkas PDF maksimal 25 MB.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2536,6 +3180,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/materials/{{material_id}}/upload-url",
@@ -2561,7 +3211,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2576,6 +3229,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/materials/{{material_id}}/upload-confirm",
@@ -2588,6 +3247,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -2599,9 +3261,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/materials/{{material_id}}/publish"
+                                "url": "{{base_url}}/guru/materials/{{material_id}}/publish",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2612,21 +3283,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/materials/{{material_id}}"
+                                "url": "{{base_url}}/guru/materials/{{material_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{guru_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -2640,9 +3313,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/assignments?per_page=20"
+                                "url": "{{base_url}}/guru/assignments?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2657,6 +3339,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/assignments",
@@ -2683,7 +3371,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2698,6 +3389,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/assignments/{{assignment_id}}",
@@ -2709,6 +3406,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -2720,9 +3420,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/assignments/{{assignment_id}}/publish"
+                                "url": "{{base_url}}/guru/assignments/{{assignment_id}}/publish",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2733,21 +3442,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/assignments/{{assignment_id}}"
+                                "url": "{{base_url}}/guru/assignments/{{assignment_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{guru_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -2761,9 +3472,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/assignments/{{assignment_id}}/submissions?per_page=20"
+                                "url": "{{base_url}}/guru/assignments/{{assignment_id}}/submissions?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2778,6 +3498,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/submissions/{{submission_id}}/grade",
@@ -2789,6 +3515,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -2800,10 +3529,19 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/submissions/{{submission_id}}/download",
-                                "description": "Mengembalikan file_url atau URL bertanda tangan yang berlaku satu jam."
+                                "description": "Mengembalikan file_url atau URL bertanda tangan yang berlaku satu jam.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2814,22 +3552,24 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/submissions/{{submission_id}}/file",
-                                "description": "Route bertanda tangan. Gunakan URL dari response Download submission, bukan dipanggil langsung."
+                                "description": "Route bertanda tangan. Gunakan URL dari response Download submission, bukan dipanggil langsung.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{guru_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -2843,9 +3583,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/attendance?per_page=50"
+                                "url": "{{base_url}}/guru/attendance?per_page=50",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2860,6 +3609,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/attendance",
@@ -2886,7 +3641,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2901,6 +3659,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/attendance/bulk",
@@ -2928,7 +3692,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2943,6 +3710,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/attendance/{{attendance_id}}",
@@ -2954,19 +3727,15 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{guru_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -2980,9 +3749,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/exams?per_page=20"
+                                "url": "{{base_url}}/guru/exams?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -2997,6 +3775,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/exams",
@@ -3024,7 +3808,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3039,6 +3826,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/exams/{{exam_id}}",
@@ -3050,6 +3843,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -3061,9 +3857,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/exams/{{exam_id}}"
+                                "url": "{{base_url}}/guru/exams/{{exam_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3078,6 +3883,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/exams/{{exam_id}}/questions",
@@ -3104,7 +3915,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3119,6 +3933,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/questions/{{question_id}}",
@@ -3130,6 +3950,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -3141,9 +3964,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/questions/{{question_id}}"
+                                "url": "{{base_url}}/guru/questions/{{question_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3158,6 +3990,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/exams/{{exam_id}}/code",
@@ -3181,7 +4019,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3192,9 +4033,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/exams/{{exam_id}}/attempts?per_page=50"
+                                "url": "{{base_url}}/guru/exams/{{exam_id}}/attempts?per_page=50",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3205,9 +4055,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/exams/{{exam_id}}/recap"
+                                "url": "{{base_url}}/guru/exams/{{exam_id}}/recap",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3218,21 +4077,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/exams/events?per_page=50&since=2026-01-01T00:00:00Z"
+                                "url": "{{base_url}}/guru/exams/events?per_page=50&since=2026-01-01T00:00:00Z",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{guru_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -3246,9 +4107,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/guru/attempts/{{attempt_id}}/reset"
+                                "url": "{{base_url}}/guru/attempts/{{attempt_id}}/reset",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3263,6 +4133,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{guru_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/guru/attempts/{{attempt_id}}/terminate",
@@ -3274,31 +4150,20 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{guru_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 }
             ],
             "auth": {
-                "type": "bearer",
-                "bearer": [
-                    {
-                        "key": "token",
-                        "value": "{{guru_token}}",
-                        "type": "string"
-                    }
-                ]
+                "type": "noauth"
             }
         },
         {
@@ -3315,9 +4180,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/dashboard"
+                                "url": "{{base_url}}/siswa/dashboard",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3328,21 +4202,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/schedules"
+                                "url": "{{base_url}}/siswa/schedules",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{siswa_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -3356,9 +4232,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/materials?per_page=20"
+                                "url": "{{base_url}}/siswa/materials?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3369,21 +4254,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/materials/{{material_id}}"
+                                "url": "{{base_url}}/siswa/materials/{{material_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{siswa_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -3397,9 +4284,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/assignments?per_page=20"
+                                "url": "{{base_url}}/siswa/assignments?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3410,9 +4306,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/assignments/{{assignment_id}}"
+                                "url": "{{base_url}}/siswa/assignments/{{assignment_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3427,6 +4332,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/siswa/assignments/{{assignment_id}}/submissions",
@@ -3454,7 +4365,10 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3469,6 +4383,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/siswa/assignments/{{assignment_id}}/upload-url",
@@ -3494,19 +4414,15 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{siswa_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -3520,9 +4436,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/submissions?per_page=20"
+                                "url": "{{base_url}}/siswa/submissions?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3533,21 +4458,23 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/grades"
+                                "url": "{{base_url}}/siswa/grades",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{siswa_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -3561,9 +4488,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/attendance?per_page=50"
+                                "url": "{{base_url}}/siswa/attendance?per_page=50",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3578,6 +4514,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/siswa/attendance",
@@ -3605,19 +4547,15 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{siswa_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -3631,9 +4569,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/exams?per_page=20"
+                                "url": "{{base_url}}/siswa/exams?per_page=20",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3644,9 +4591,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/exams/{{exam_id}}/unlock"
+                                "url": "{{base_url}}/siswa/exams/{{exam_id}}/unlock",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3661,6 +4617,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/siswa/exams/{{exam_id}}/unlock",
@@ -3672,6 +4634,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -3683,6 +4648,12 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/siswa/exams/{{exam_id}}/attempts",
@@ -3698,19 +4669,15 @@
                                             ]
                                         }
                                     }
-                                ]
+                                ],
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{siswa_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 },
                 {
@@ -3724,9 +4691,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/attempts/{{attempt_id}}"
+                                "url": "{{base_url}}/siswa/attempts/{{attempt_id}}",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3741,6 +4717,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/siswa/attempts/{{attempt_id}}/answers/{{question_id}}",
@@ -3752,6 +4734,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
@@ -3763,9 +4748,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/attempts/{{attempt_id}}/warnings"
+                                "url": "{{base_url}}/siswa/attempts/{{attempt_id}}/warnings",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3776,9 +4770,18 @@
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
-                                "url": "{{base_url}}/siswa/attempts/{{attempt_id}}/submit"
+                                "url": "{{base_url}}/siswa/attempts/{{attempt_id}}/submit",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         },
                         {
@@ -3793,6 +4796,12 @@
                                     {
                                         "key": "Content-Type",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{siswa_token}}",
+                                        "type": "text",
+                                        "description": "Token diisi otomatis oleh request Login."
                                     }
                                 ],
                                 "url": "{{base_url}}/siswa/attempts/{{attempt_id}}/terminate",
@@ -3804,31 +4813,20 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         }
                     ],
                     "auth": {
-                        "type": "bearer",
-                        "bearer": [
-                            {
-                                "key": "token",
-                                "value": "{{siswa_token}}",
-                                "type": "string"
-                            }
-                        ]
+                        "type": "noauth"
                     }
                 }
             ],
             "auth": {
-                "type": "bearer",
-                "bearer": [
-                    {
-                        "key": "token",
-                        "value": "{{siswa_token}}",
-                        "type": "string"
-                    }
-                ]
+                "type": "noauth"
             }
         }
     ]

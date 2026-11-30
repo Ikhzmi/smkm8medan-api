@@ -160,7 +160,12 @@ service agar opcache ikut bersih.
 
 Kontrak lengkap dan contoh request ada di [`docs/API.md`](docs/API.md). Koleksi
 siap impor untuk Postman tersedia di
-[`docs/postman_collection.json`](docs/postman_collection.json).
+[`docs/postman_collection.json`](docs/postman_collection.json). Base URL default
+koleksi mengarah ke produksi (`https://smkm8medan-api-production.up.railway.app/api/v1`).
+Jalankan **Login admin**, **Login guru**, atau **Login siswa** lebih dulu agar token
+role tersimpan otomatis. Setiap request yang membutuhkan autentikasi sudah memiliki
+header `Authorization: Bearer {{..._token}}` eksplisit, sedangkan endpoint publik
+memakai `noauth`.
 Dokumen analisis Web ada di `docs/analysis/01-feature-inventory.md` sampai
 `09-frontend-migration-map.md`. Panduan mobile ada di
 [`docs/MOBILE_HANDOFF.md`](docs/MOBILE_HANDOFF.md), dan spesifikasi OpenAPI
